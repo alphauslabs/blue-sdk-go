@@ -5155,6 +5155,10 @@
                 </li>
               
                 <li>
+                  <a href="#blueapi.gc.v1.SimulatorUsageLine"><span class="badge">M</span>SimulatorUsageLine</a>
+                </li>
+              
+                <li>
                   <a href="#blueapi.gc.v1.StartAwsOnboardingRequest"><span class="badge">M</span>StartAwsOnboardingRequest</a>
                 </li>
               
@@ -56654,6 +56658,39 @@ priced commitments. USD. Unset when `pricedCommitmentCount` is 0. </p></td>
                   <td><p>How many of those could be priced. When 0, the billing group has no savings figure. </p></td>
                 </tr>
               
+                <tr>
+                  <td>onDemandSpend</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>This billing group&#39;s share of `SavingsOpportunities.onDemandSpend`. USD. Unset for a tag
+billing group, or when `SavingsOpportunities.onDemandAvailable` is false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>coveredSpend</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>This billing group&#39;s part of `SavingsOpportunities.coveredSpend`. USD. Unset for a tag billing
+group, or when `SavingsOpportunities.onDemandAvailable` is false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>riSpCoverage</td>
+                  <td><a href="#double">double</a></td>
+                  <td>optional</td>
+                  <td><p>This billing group&#39;s RI/SP coverage, as a percentage from 0 to 100. Unset when it had no
+countable usage, for a tag billing group, or when `SavingsOpportunities.onDemandAvailable` is
+false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>tagBillingGroup</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td></td>
+                  <td><p>True for a tag billing group. Its usage cannot be attributed by account, so its on-demand
+figures are not available. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
@@ -64560,9 +64597,80 @@ summed. USD. Unset when `revenueShareAvailable` is false. </p></td>
                   <td>billingGroups</td>
                   <td><a href="#blueapi.gc.v1.BillingGroupOpportunity">BillingGroupOpportunity</a></td>
                   <td>repeated</td>
-                  <td><p>The billing groups behind these figures, one per billing group with a counted commitment.
-Sorted by `potentialMonthlySavings`, highest first, then by name; billing groups with no
-priced commitment come last. </p></td>
+                  <td><p>The billing groups behind these figures: each billing group with a counted commitment, and,
+when `onDemandAvailable` is true, each billing group with `onDemandSpend` above zero and
+nothing expiring. Billing groups with a priced commitment come first, by
+`potentialMonthlySavings`, highest first; the rest follow by `onDemandSpend`, highest first;
+ties by name. When `onDemandAvailable` is false, only billing groups with a counted commitment
+are listed, and those with no priced commitment come last, by name. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>onDemandSpend</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>What the not-Registered billing groups paid at on-demand rates in `onDemandMonth` for usage an
+RI or Savings Plan could have covered: the unblended cost of `Usage` line items in the MSP&#39;s Cost
+and Usage Report, for the services Guaranteed Commitments supports. Tag billing groups are not
+included. Equals the sum of `billingGroups`&#39; `onDemandSpend`. USD. Unset when
+`onDemandAvailable` is false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>coveredSpend</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>The on-demand-equivalent cost (public on-demand cost of `DiscountedUsage` and
+`SavingsPlanCoveredUsage` line items) of the same usage already covered by an RI or Savings
+Plan in `onDemandMonth`, for the same billing groups as `onDemandSpend`. It includes billing
+groups whose usage was fully covered and that have nothing expiring, which `billingGroups` does
+not list, so `billingGroups`&#39; `coveredSpend` can add up to less. USD. Unset when
+`onDemandAvailable` is false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>riSpCoverage</td>
+                  <td><a href="#double">double</a></td>
+                  <td>optional</td>
+                  <td><p>RI/SP coverage in `onDemandMonth`, as a percentage from 0 to 100:
+`coveredSpend` ÷ (`coveredSpend` &#43; `onDemandSpend`) × 100. Unset when there was no countable
+usage (coverage is not applicable) or when `onDemandAvailable` is false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>onDemandMonth</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The month `onDemandSpend`, `coveredSpend` and `riSpCoverage` cover, as `yyyy-mm`: the last
+complete calendar month in UTC, or the month before it during the first five days of a month. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>onDemandAvailable</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td></td>
+                  <td><p>False when the Cost and Usage Report data could not be read, or is still being calculated
+(`onDemandPending`). The expiring figures are still returned, but expiring Database and SageMaker
+Savings Plans are priced from the same data, so they are then counted as not priced:
+`potentialMonthlySavings`, `estimatedRevenueShare` and each billing group&#39;s
+`potentialMonthlySavings` and `pricedCommitmentCount` leave them out. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>excludedTagBillingGroupCount</td>
+                  <td><a href="#int32">int32</a></td>
+                  <td></td>
+                  <td><p>How many not-Registered tag billing groups were left out of the on-demand figures, since their
+usage cannot be attributed by account. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>onDemandPending</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td></td>
+                  <td><p>True when the Cost and Usage Report data is still being calculated, which is not a failed read.
+The on-demand figures are then unset, `onDemandAvailable` is false, and Database and SageMaker
+Savings Plans are not priced yet. Request again later to get every figure. </p></td>
                 </tr>
               
             </tbody>
@@ -65123,7 +65231,9 @@ Default value is false. </p></td>
                   <td>priced</td>
                   <td><a href="#bool">bool</a></td>
                   <td></td>
-                  <td><p>False when the commitment could not be priced; `reason` says why and the pricing fields are unset. </p></td>
+                  <td><p>False when the commitment could not be priced under any Guaranteed Commitment Plan; `reason` says
+why and the pricing fields are unset. True when it is priced under at least one plan: a plan
+whose prices are missing is unpriced under that plan only. </p></td>
                 </tr>
               
                 <tr>
@@ -65137,49 +65247,141 @@ Default value is false. </p></td>
                   <td>service</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>The AWS service, e.g. `Amazon EC2`. </p></td>
+                  <td><p>The AWS service, e.g. `Amazon EC2`. For a Savings Plan, the service it is priced as: `Amazon EC2`
+for Compute and EC2 Instance Savings Plans, `Database` or `Amazon SageMaker` for those plans. </p></td>
                 </tr>
               
                 <tr>
                   <td>instanceType</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>The instance type priced, e.g. `m5.large`. </p></td>
+                  <td><p>The instance type priced, e.g. `m5.large`. For a Savings Plan, its instance family or plan name. </p></td>
                 </tr>
               
                 <tr>
                   <td>region</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>The AWS region priced, e.g. `ap-northeast-1`. </p></td>
+                  <td><p>The AWS region priced, e.g. `ap-northeast-1`. For a Savings Plan, its region, empty for a plan
+that isn&#39;t regional; a Database or SageMaker Savings Plan&#39;s lines carry their own regions. </p></td>
                 </tr>
               
                 <tr>
                   <td>quantity</td>
                   <td><a href="#int32">int32</a></td>
                   <td></td>
-                  <td><p>Number of instances covered. </p></td>
+                  <td><p>Number of instances covered. `1` for a Savings Plan. </p></td>
                 </tr>
               
                 <tr>
                   <td>onDemandHourly</td>
                   <td><a href="#double">double</a></td>
                   <td></td>
-                  <td><p>On-demand hourly price for one instance. USD. </p></td>
+                  <td><p>On-demand hourly price for one instance. USD. For a Savings Plan, the hourly on-demand cost of the
+usage it covered; with `usageLines`, the sum of each line&#39;s `onDemandRate` × `unitsPerHour`. </p></td>
                 </tr>
               
                 <tr>
                   <td>oneYear</td>
                   <td><a href="#blueapi.gc.v1.TermPricing">TermPricing</a></td>
                   <td></td>
-                  <td><p>Prices for one-year terms. </p></td>
+                  <td><p>Prices for one-year terms. For a Savings Plan, the standard options as renewing the plan: every
+option from `riNoUpfront` to `ec2SavingsPlan` holds its current hourly commitment, so whichever
+Standard RI/SP Type the simulator uses prices as renewal. `databaseSavingsPlan` and
+`sageMakerSavingsPlan` are unset here; they are used only on `usageLines`. </p></td>
                 </tr>
               
                 <tr>
                   <td>threeYear</td>
                   <td><a href="#blueapi.gc.v1.TermPricing">TermPricing</a></td>
                   <td></td>
-                  <td><p>Prices for three-year terms. </p></td>
+                  <td><p>Prices for three-year terms. For a Savings Plan, as `oneYear`. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>usageLines</td>
+                  <td><a href="#blueapi.gc.v1.SimulatorUsageLine">SimulatorUsageLine</a></td>
+                  <td>repeated</td>
+                  <td><p>The usage the Savings Plan covered, one entry per line. Set only for Database and SageMaker
+Savings Plans. The Guaranteed Commitment cost comes from the lines&#39; prices; `oneYear` and
+`threeYear` still hold the standard options. The plan is priced under a Guaranteed Commitment
+Plan only when every line has a price under it. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.gc.v1.SimulatorUsageLine">SimulatorUsageLine</h3>
+        <p>One usage line an expiring Database or SageMaker Savings Plan covered, with its prices. The usage</p><p>is from the last complete calendar month in UTC, or the month before it during the first five</p><p>days of a month; `unitsPerHour` is already per hour, so no month is needed to use it.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>service</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The AWS service, e.g. `Amazon Relational Database Service`. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>usageType</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The usage type, e.g. `APN1-Aurora:ServerlessV2Usage`. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>region</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The AWS region, e.g. `ap-northeast-1`. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>onDemandRate</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>On-demand price for one unit of usage: the line&#39;s on-demand cost ÷ its usage amount. The unit is
+the usage type&#39;s (instance-hours, ACU-hours and so on). USD. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>unitsPerHour</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>Units used per hour: the line&#39;s usage amount ÷ the month&#39;s hours. Fractional, e.g. `0.5` ACU.
+Used as the line&#39;s quantity. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>oneYear</td>
+                  <td><a href="#blueapi.gc.v1.TermPricing">TermPricing</a></td>
+                  <td></td>
+                  <td><p>Prices for one-year terms, per unit. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>threeYear</td>
+                  <td><a href="#blueapi.gc.v1.TermPricing">TermPricing</a></td>
+                  <td></td>
+                  <td><p>Prices for three-year terms, per unit. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>pricedAs</td>
+                  <td><a href="#blueapi.gc.v1.ExpiringCommitmentType">ExpiringCommitmentType</a></td>
+                  <td></td>
+                  <td><p>`EXPIRING_COMMITMENT_TYPE_RI` when the usage is priced as a reserved instance (its usage has a
+reserved instance product), `EXPIRING_COMMITMENT_TYPE_SP` when priced from the Savings Plan rate. </p></td>
                 </tr>
               
             </tbody>
@@ -65405,6 +65607,21 @@ Default value is false. </p></td>
                   <td><a href="#blueapi.gc.v1.ReservationPrice">ReservationPrice</a></td>
                   <td></td>
                   <td><p>EC2 Instance Savings Plan, No Upfront. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>databaseSavingsPlan</td>
+                  <td><a href="#blueapi.gc.v1.ReservationPrice">ReservationPrice</a></td>
+                  <td></td>
+                  <td><p>Database Savings Plan, No Upfront. Set only on `SimulatorUsageLine` prices; offered for one-year
+terms only. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>sageMakerSavingsPlan</td>
+                  <td><a href="#blueapi.gc.v1.ReservationPrice">ReservationPrice</a></td>
+                  <td></td>
+                  <td><p>SageMaker Savings Plan, No Upfront. Set only on `SimulatorUsageLine` prices. </p></td>
                 </tr>
               
             </tbody>
