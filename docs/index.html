@@ -56707,6 +56707,22 @@ channels refers to a channel that has since been deleted. </p></td>
                   <td><p>When the setting was last updated, RFC3339. Empty if never saved. </p></td>
                 </tr>
               
+                <tr>
+                  <td>notifySubmitted</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td>optional</td>
+                  <td><p>Whether a submitted purchase (accepted by Archera) is notified. Always set in responses;
+true for a setting saved before this field existed or never saved. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>notifyActivated</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td>optional</td>
+                  <td><p>Whether an activated plan (completed by Archera) is notified. Always set in responses;
+true for a setting saved before this field existed or never saved. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
@@ -65743,6 +65759,24 @@ Must be echoed back verbatim on every PATCH call. </p></td>
                   <td><p>Ripple notification channel IDs to notify. Replaces the stored list. </p></td>
                 </tr>
               
+                <tr>
+                  <td>notifySubmitted</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td>optional</td>
+                  <td><p>Whether to notify when a purchase is submitted (accepted by Archera). Omit to keep the
+stored value; true when nothing is stored. When enabled is true, at least one of
+notifySubmitted and notifyActivated must be true. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>notifyActivated</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td>optional</td>
+                  <td><p>Whether to notify when a purchased plan is activated (Archera completes it). Omit to keep
+the stored value; true when nothing is stored. When enabled is true, at least one of
+notifySubmitted and notifyActivated must be true. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
@@ -66986,10 +67020,14 @@ the MSP&#39;s channels whether or not a setting was saved. Wave callers get PERM
                 <td>UpdateBillingGroupPurchaseNotification</td>
                 <td><a href="#blueapi.gc.v1.UpdateBillingGroupPurchaseNotificationRequest">UpdateBillingGroupPurchaseNotificationRequest</a></td>
                 <td><a href="#blueapi.gc.v1.BillingGroupPurchaseNotification">BillingGroupPurchaseNotification</a></td>
-                <td><p>Ripple only. Replaces a billing group&#39;s GC purchase notification setting. Newly added
+                <td><p>Ripple only. Updates a billing group&#39;s GC purchase notification setting. enabled and
+notificationChannelIds replace the stored values; an omitted notifySubmitted or
+notifyActivated keeps its stored value (true when nothing is stored). Newly added
 channel IDs must exist and belong to the caller&#39;s MSP; channels already saved are not
-re-checked. When enabled, at least one channel must be enabled and have a destination.
-Wave callers get PERMISSION_DENIED.</p></td>
+re-checked. When enabled, at least one channel must be enabled and have a destination,
+and at least one of notifySubmitted and notifyActivated must be true after omitted
+values are filled in; otherwise the call fails with INVALID_ARGUMENT and nothing is
+stored. A disabled setting may have both false. Wave callers get PERMISSION_DENIED.</p></td>
               </tr>
             
               <tr>

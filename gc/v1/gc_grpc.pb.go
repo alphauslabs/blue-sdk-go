@@ -181,10 +181,14 @@ type GuaranteedCommitmentsClient interface {
 	// setting is disabled with empty notificationChannelIds; availableChannels lists all of
 	// the MSP's channels whether or not a setting was saved. Wave callers get PERMISSION_DENIED.
 	GetBillingGroupPurchaseNotification(ctx context.Context, in *GetBillingGroupPurchaseNotificationRequest, opts ...grpc.CallOption) (*GetBillingGroupPurchaseNotificationResponse, error)
-	// Ripple only. Replaces a billing group's GC purchase notification setting. Newly added
+	// Ripple only. Updates a billing group's GC purchase notification setting. enabled and
+	// notificationChannelIds replace the stored values; an omitted notifySubmitted or
+	// notifyActivated keeps its stored value (true when nothing is stored). Newly added
 	// channel IDs must exist and belong to the caller's MSP; channels already saved are not
-	// re-checked. When enabled, at least one channel must be enabled and have a destination.
-	// Wave callers get PERMISSION_DENIED.
+	// re-checked. When enabled, at least one channel must be enabled and have a destination,
+	// and at least one of notifySubmitted and notifyActivated must be true after omitted
+	// values are filled in; otherwise the call fails with INVALID_ARGUMENT and nothing is
+	// stored. A disabled setting may have both false. Wave callers get PERMISSION_DENIED.
 	UpdateBillingGroupPurchaseNotification(ctx context.Context, in *UpdateBillingGroupPurchaseNotificationRequest, opts ...grpc.CallOption) (*BillingGroupPurchaseNotification, error)
 	ValidateBillingGroup(ctx context.Context, in *ValidateBillingGroupRequest, opts ...grpc.CallOption) (*ValidateBillingGroupResponse, error)
 	// Retrieves the AWS Marketplace private offer details for a payer account.
@@ -1010,10 +1014,14 @@ type GuaranteedCommitmentsServer interface {
 	// setting is disabled with empty notificationChannelIds; availableChannels lists all of
 	// the MSP's channels whether or not a setting was saved. Wave callers get PERMISSION_DENIED.
 	GetBillingGroupPurchaseNotification(context.Context, *GetBillingGroupPurchaseNotificationRequest) (*GetBillingGroupPurchaseNotificationResponse, error)
-	// Ripple only. Replaces a billing group's GC purchase notification setting. Newly added
+	// Ripple only. Updates a billing group's GC purchase notification setting. enabled and
+	// notificationChannelIds replace the stored values; an omitted notifySubmitted or
+	// notifyActivated keeps its stored value (true when nothing is stored). Newly added
 	// channel IDs must exist and belong to the caller's MSP; channels already saved are not
-	// re-checked. When enabled, at least one channel must be enabled and have a destination.
-	// Wave callers get PERMISSION_DENIED.
+	// re-checked. When enabled, at least one channel must be enabled and have a destination,
+	// and at least one of notifySubmitted and notifyActivated must be true after omitted
+	// values are filled in; otherwise the call fails with INVALID_ARGUMENT and nothing is
+	// stored. A disabled setting may have both false. Wave callers get PERMISSION_DENIED.
 	UpdateBillingGroupPurchaseNotification(context.Context, *UpdateBillingGroupPurchaseNotificationRequest) (*BillingGroupPurchaseNotification, error)
 	ValidateBillingGroup(context.Context, *ValidateBillingGroupRequest) (*ValidateBillingGroupResponse, error)
 	// Retrieves the AWS Marketplace private offer details for a payer account.
