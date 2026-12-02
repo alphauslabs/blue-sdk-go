@@ -60816,7 +60816,15 @@ Returns NOT_FOUND if the plan doesn&#39;t exist. </p></td>
                   <td>planId</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p> </p></td>
+                  <td><p>Required. The purchase plan ID to return details for. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>companyId</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The billing group (company) that owns the plan. Required for Ripple callers;
+ignored for Wave callers, whose billing group comes from their login. </p></td>
                 </tr>
               
             </tbody>
@@ -67083,7 +67091,8 @@ Supports filtering, sorting, and a date range for usage aggregation.</p></td>
                 <td><a href="#blueapi.gc.v1.GetPurchasePlansDetailsRequest">GetPurchasePlansDetailsRequest</a></td>
                 <td><a href="#blueapi.gc.v1.GetPurchasePlansDetailsResponse">GetPurchasePlansDetailsResponse</a></td>
                 <td><p>WORK-IN-PROGRESS: Retrieves full details of a specific purchase plan of a company.
-Includes the basic info, detailed metrics, commitment line items, covered infrastructure resource matches, and audit history.</p></td>
+Includes the basic info, detailed metrics, commitment line items, covered infrastructure resource matches, and audit history.
+Ripple callers must pass companyId as a query parameter.</p></td>
               </tr>
             
               <tr>

@@ -133,6 +133,7 @@ type GuaranteedCommitmentsClient interface {
 	GetUpdatedPurchasePlansBySegment(ctx context.Context, in *GetUpdatedPurchasePlansBySegmentRequest, opts ...grpc.CallOption) (*GetUpdatedPurchasePlansBySegmentResponse, error)
 	// WORK-IN-PROGRESS: Retrieves full details of a specific purchase plan of a company.
 	// Includes the basic info, detailed metrics, commitment line items, covered infrastructure resource matches, and audit history.
+	// Ripple callers must pass companyId as a query parameter.
 	GetPurchasePlansDetails(ctx context.Context, in *GetPurchasePlansDetailsRequest, opts ...grpc.CallOption) (*GetPurchasePlansDetailsResponse, error)
 	// WORK-IN-PROGRESS: Retrieves the activity history of a specific purchase plan.
 	// Returns only plan activity events (no comments), oldest first.
@@ -966,6 +967,7 @@ type GuaranteedCommitmentsServer interface {
 	GetUpdatedPurchasePlansBySegment(context.Context, *GetUpdatedPurchasePlansBySegmentRequest) (*GetUpdatedPurchasePlansBySegmentResponse, error)
 	// WORK-IN-PROGRESS: Retrieves full details of a specific purchase plan of a company.
 	// Includes the basic info, detailed metrics, commitment line items, covered infrastructure resource matches, and audit history.
+	// Ripple callers must pass companyId as a query parameter.
 	GetPurchasePlansDetails(context.Context, *GetPurchasePlansDetailsRequest) (*GetPurchasePlansDetailsResponse, error)
 	// WORK-IN-PROGRESS: Retrieves the activity history of a specific purchase plan.
 	// Returns only plan activity events (no comments), oldest first.

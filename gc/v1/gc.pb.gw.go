@@ -755,6 +755,8 @@ func local_request_GuaranteedCommitments_GetUpdatedPurchasePlansBySegment_0(ctx 
 	return msg, metadata, err
 }
 
+var filter_GuaranteedCommitments_GetPurchasePlansDetails_0 = &utilities.DoubleArray{Encoding: map[string]int{"planId": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
+
 func request_GuaranteedCommitments_GetPurchasePlansDetails_0(ctx context.Context, marshaler runtime.Marshaler, client GuaranteedCommitmentsClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var (
 		protoReq GetPurchasePlansDetailsRequest
@@ -768,6 +770,12 @@ func request_GuaranteedCommitments_GetPurchasePlansDetails_0(ctx context.Context
 	protoReq.PlanId, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "planId", err)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_GuaranteedCommitments_GetPurchasePlansDetails_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if req.Body != nil {
 		_, _ = io.Copy(io.Discard, req.Body)
@@ -789,6 +797,12 @@ func local_request_GuaranteedCommitments_GetPurchasePlansDetails_0(ctx context.C
 	protoReq.PlanId, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "planId", err)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_GuaranteedCommitments_GetPurchasePlansDetails_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	msg, err := server.GetPurchasePlansDetails(ctx, &protoReq)
 	return msg, metadata, err
