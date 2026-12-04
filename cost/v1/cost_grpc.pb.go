@@ -109,6 +109,9 @@ type CostClient interface {
 	// Lists vendor payer accounts.
 	//
 	// For AWS, these are management accounts (formerly known as master or payer accounts); for Azure, these are subscriptions, for GCP, these are projects.
+	//
+	// For Ripple AWS payers, each account's `metadata` includes the key `closedMonth`: the `YYYY-MM` month the
+	// payer is closed from (see UpdatePayerAccount), or an empty string if the payer is open.
 	ListPayerAccounts(ctx context.Context, in *ListPayerAccountsRequest, opts ...grpc.CallOption) (Cost_ListPayerAccountsClient, error)
 	// Gets a vendor payer account.
 	//
@@ -1474,6 +1477,9 @@ type CostServer interface {
 	// Lists vendor payer accounts.
 	//
 	// For AWS, these are management accounts (formerly known as master or payer accounts); for Azure, these are subscriptions, for GCP, these are projects.
+	//
+	// For Ripple AWS payers, each account's `metadata` includes the key `closedMonth`: the `YYYY-MM` month the
+	// payer is closed from (see UpdatePayerAccount), or an empty string if the payer is open.
 	ListPayerAccounts(*ListPayerAccountsRequest, Cost_ListPayerAccountsServer) error
 	// Gets a vendor payer account.
 	//
