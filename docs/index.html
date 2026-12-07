@@ -7128,7 +7128,7 @@ sync, and returns the corrected state.</p></td>
         
       
         <h3 id="blueapi.iam.v1.ResetRipplePasswordRequest">ResetRipplePasswordRequest</h3>
-        <p>Request message for resetting ripple password</p>
+        <p>Request message for resetting ripple password.</p><p>Status codes: `InvalidArgument` for a malformed request or a password that fails the</p><p>shared password policy; `FailedPrecondition` for a wrong, expired or used code;</p><p>`ResourceExhausted` when rate limited; `Unimplemented` while self-service recovery is</p><p>switched off.</p>
 
         
           <table class="field-table">
@@ -7141,14 +7141,36 @@ sync, and returns the corrected state.</p></td>
                   <td>resetCode</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Required. Reset code from email </p></td>
+                  <td><p>Required. The 6-digit reset code from the email. </p></td>
                 </tr>
               
                 <tr>
                   <td>newPassword</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Required. Atleast 8 characters </p></td>
+                  <td><p>Required. The new password. Must follow the shared password policy. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>email</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Root user: the email the code was requested with. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>username</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Sub-user: the username the code was requested with. Set exactly one of `email` or `username`. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>language</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Optional. Language of the password-changed notification email: `en` or `ja`; anything
+else is treated as `ja`. </p></td>
                 </tr>
               
             </tbody>
@@ -7190,7 +7212,7 @@ sync, and returns the corrected state.</p></td>
         
       
         <h3 id="blueapi.iam.v1.SendRipplePasswordResetCodeRequest">SendRipplePasswordResetCodeRequest</h3>
-        <p>Request message for ripple account password recovery</p>
+        <p>Request message for ripple account password recovery.</p><p>Set exactly one of `email` (root user) or `username` (sub-user); otherwise the call</p><p>returns `InvalidArgument`. The response never reveals whether an account exists: an</p><p>unknown, SSO-only or throttled request returns the same empty success as a real one.</p><p>Returns `Unimplemented` while self-service recovery is switched off.</p>
 
         
           <table class="field-table">
@@ -7203,7 +7225,22 @@ sync, and returns the corrected state.</p></td>
                   <td>email</td>
                   <td><a href="#string">string</a></td>
                   <td></td>
-                  <td><p>Required. Ripple account email address </p></td>
+                  <td><p>Root user email address. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>username</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Sub-user username. Set exactly one of `email` (root user) or `username` (sub-user).
+The code is sent to the email stored on the account. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>language</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Optional. Language of the reset-code email: `en` or `ja`; anything else is treated as `ja`. </p></td>
                 </tr>
               
             </tbody>
