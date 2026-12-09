@@ -87,6 +87,7 @@ const (
 	Cost_GetExportRISP_FullMethodName                    = "/blueapi.cost.v1.Cost/GetExportRISP"
 	Cost_ExportReport_FullMethodName                     = "/blueapi.cost.v1.Cost/ExportReport"
 	Cost_GetInvoiceReadiness_FullMethodName              = "/blueapi.cost.v1.Cost/GetInvoiceReadiness"
+	Cost_ListBillingGroupExchangeRates_FullMethodName    = "/blueapi.cost.v1.Cost/ListBillingGroupExchangeRates"
 	Cost_GetUtilization_FullMethodName                   = "/blueapi.cost.v1.Cost/GetUtilization"
 	Cost_GetCoverageOptions_FullMethodName               = "/blueapi.cost.v1.Cost/GetCoverageOptions"
 	Cost_GetCoverageOndemand_FullMethodName              = "/blueapi.cost.v1.Cost/GetCoverageOndemand"
@@ -292,6 +293,14 @@ type CostClient interface {
 	ExportReport(ctx context.Context, in *ExportReportRequest, opts ...grpc.CallOption) (*protos.Operation, error)
 	// Synchronously checks billing readiness without triggering an export, email, or long-running operation.
 	GetInvoiceReadiness(ctx context.Context, in *GetInvoiceReadinessRequest, opts ...grpc.CallOption) (*GetInvoiceReadinessResponse, error)
+	// Wave only. Lists, for each billing group the caller can see, the exchange rate
+	// of each month's invoice, plus the market rate for each month. Read-only.
+	// The caller must be a Wave root user or a Wave access-group user; Ripple tokens get PermissionDenied.
+	// Supported vendors: "aws", "gcp". Other vendors return Unimplemented.
+	// The range is at most 12 months; `start_month` must be 2019-10 or later and `end_month` must not
+	// be later than the current month (UTC). Invalid ranges return InvalidArgument.
+	// Amounts are never returned.
+	ListBillingGroupExchangeRates(ctx context.Context, in *ListBillingGroupExchangeRatesRequest, opts ...grpc.CallOption) (*ListBillingGroupExchangeRatesResponse, error)
 	// Get the utilization details for an organization (or MSP).
 	GetUtilization(ctx context.Context, in *GetUtilizationRequest, opts ...grpc.CallOption) (*GetUtilizationResponse, error)
 	// Get coverage options details for an organization (or MSP).
@@ -1266,6 +1275,16 @@ func (c *costClient) GetInvoiceReadiness(ctx context.Context, in *GetInvoiceRead
 	return out, nil
 }
 
+func (c *costClient) ListBillingGroupExchangeRates(ctx context.Context, in *ListBillingGroupExchangeRatesRequest, opts ...grpc.CallOption) (*ListBillingGroupExchangeRatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBillingGroupExchangeRatesResponse)
+	err := c.cc.Invoke(ctx, Cost_ListBillingGroupExchangeRates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *costClient) GetUtilization(ctx context.Context, in *GetUtilizationRequest, opts ...grpc.CallOption) (*GetUtilizationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetUtilizationResponse)
@@ -1660,6 +1679,14 @@ type CostServer interface {
 	ExportReport(context.Context, *ExportReportRequest) (*protos.Operation, error)
 	// Synchronously checks billing readiness without triggering an export, email, or long-running operation.
 	GetInvoiceReadiness(context.Context, *GetInvoiceReadinessRequest) (*GetInvoiceReadinessResponse, error)
+	// Wave only. Lists, for each billing group the caller can see, the exchange rate
+	// of each month's invoice, plus the market rate for each month. Read-only.
+	// The caller must be a Wave root user or a Wave access-group user; Ripple tokens get PermissionDenied.
+	// Supported vendors: "aws", "gcp". Other vendors return Unimplemented.
+	// The range is at most 12 months; `start_month` must be 2019-10 or later and `end_month` must not
+	// be later than the current month (UTC). Invalid ranges return InvalidArgument.
+	// Amounts are never returned.
+	ListBillingGroupExchangeRates(context.Context, *ListBillingGroupExchangeRatesRequest) (*ListBillingGroupExchangeRatesResponse, error)
 	// Get the utilization details for an organization (or MSP).
 	GetUtilization(context.Context, *GetUtilizationRequest) (*GetUtilizationResponse, error)
 	// Get coverage options details for an organization (or MSP).
@@ -1874,6 +1901,9 @@ func (UnimplementedCostServer) ExportReport(context.Context, *ExportReportReques
 }
 func (UnimplementedCostServer) GetInvoiceReadiness(context.Context, *GetInvoiceReadinessRequest) (*GetInvoiceReadinessResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetInvoiceReadiness not implemented")
+}
+func (UnimplementedCostServer) ListBillingGroupExchangeRates(context.Context, *ListBillingGroupExchangeRatesRequest) (*ListBillingGroupExchangeRatesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBillingGroupExchangeRates not implemented")
 }
 func (UnimplementedCostServer) GetUtilization(context.Context, *GetUtilizationRequest) (*GetUtilizationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUtilization not implemented")
@@ -3079,6 +3109,24 @@ func _Cost_GetInvoiceReadiness_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Cost_ListBillingGroupExchangeRates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBillingGroupExchangeRatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CostServer).ListBillingGroupExchangeRates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cost_ListBillingGroupExchangeRates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CostServer).ListBillingGroupExchangeRates(ctx, req.(*ListBillingGroupExchangeRatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Cost_GetUtilization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetUtilizationRequest)
 	if err := dec(in); err != nil {
@@ -3487,6 +3535,10 @@ var Cost_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetInvoiceReadiness",
 			Handler:    _Cost_GetInvoiceReadiness_Handler,
+		},
+		{
+			MethodName: "ListBillingGroupExchangeRates",
+			Handler:    _Cost_ListBillingGroupExchangeRates_Handler,
 		},
 		{
 			MethodName: "GetUtilization",

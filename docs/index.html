@@ -735,6 +735,10 @@
                 </li>
               
                 <li>
+                  <a href="#blueapi.cost.v1.BillingGroupExchangeRates"><span class="badge">M</span>BillingGroupExchangeRates</a>
+                </li>
+              
+                <li>
                   <a href="#blueapi.cost.v1.BudgetAlerts"><span class="badge">M</span>BudgetAlerts</a>
                 </li>
               
@@ -1095,6 +1099,14 @@
                 </li>
               
                 <li>
+                  <a href="#blueapi.cost.v1.ListBillingGroupExchangeRatesRequest"><span class="badge">M</span>ListBillingGroupExchangeRatesRequest</a>
+                </li>
+              
+                <li>
+                  <a href="#blueapi.cost.v1.ListBillingGroupExchangeRatesResponse"><span class="badge">M</span>ListBillingGroupExchangeRatesResponse</a>
+                </li>
+              
+                <li>
                   <a href="#blueapi.cost.v1.ListCalculationPrerequisitesRequest"><span class="badge">M</span>ListCalculationPrerequisitesRequest</a>
                 </li>
               
@@ -1156,6 +1168,14 @@
               
                 <li>
                   <a href="#blueapi.cost.v1.ListTagsRequest"><span class="badge">M</span>ListTagsRequest</a>
+                </li>
+              
+                <li>
+                  <a href="#blueapi.cost.v1.MarketRate"><span class="badge">M</span>MarketRate</a>
+                </li>
+              
+                <li>
+                  <a href="#blueapi.cost.v1.MonthlyInvoiceRate"><span class="badge">M</span>MonthlyInvoiceRate</a>
                 </li>
               
                 <li>
@@ -1314,6 +1334,14 @@
                   <a href="#blueapi.cost.v1.UpdatePayerAccountRequest"><span class="badge">M</span>UpdatePayerAccountRequest</a>
                 </li>
               
+              
+                <li>
+                  <a href="#blueapi.cost.v1.ExchangeRateScope"><span class="badge">E</span>ExchangeRateScope</a>
+                </li>
+              
+                <li>
+                  <a href="#blueapi.cost.v1.InvoiceStatus"><span class="badge">E</span>InvoiceStatus</a>
+                </li>
               
                 <li>
                   <a href="#blueapi.cost.v1.PeriodRange.Unit"><span class="badge">E</span>PeriodRange.Unit</a>
@@ -10875,6 +10903,60 @@ request with InvalidArgument. </p></td>
 
         
       
+        <h3 id="blueapi.cost.v1.BillingGroupExchangeRates">BillingGroupExchangeRates</h3>
+        <p>The invoice exchange rates of one billing group.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>billing_internal_id</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The billing group&#39;s internal ID (Ripple company ID). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>billing_group_id</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The billing group ID, from the billing group&#39;s latest invoice. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>billing_group_name</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The billing group name, from the billing group&#39;s latest invoice. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>latest_invoice_currency</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Upper-case ISO 4217 code of the currency of the billing group&#39;s latest invoice of the vendor,
+searched from the current month backward (the 24 months before it and the requested range),
+for example &#34;JPY&#34; or &#34;USD&#34;. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>months</td>
+                  <td><a href="#blueapi.cost.v1.MonthlyInvoiceRate">MonthlyInvoiceRate</a></td>
+                  <td>repeated</td>
+                  <td><p>One entry per requested month, in ascending order. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
         <h3 id="blueapi.cost.v1.BudgetAlerts">BudgetAlerts</h3>
         <p>Request message for the BudgetAlerts rpc.</p>
 
@@ -14699,6 +14781,94 @@ Default: &#39;combined&#39; </p></td>
 
         
       
+        <h3 id="blueapi.cost.v1.ListBillingGroupExchangeRatesRequest">ListBillingGroupExchangeRatesRequest</h3>
+        <p>Request message for the Cost.ListBillingGroupExchangeRates rpc.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>vendor</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Required. Bound from the URL path. Accepted values: &#34;aws&#34;, &#34;gcp&#34;. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>start_month</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Required. First month of the range, in YYYY-MM format. 2019-10 or later. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>end_month</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Required. Last month of the range, in YYYY-MM format. Not later than the current month (UTC),
+not earlier than `start_month`, and at most 12 months including both ends. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.cost.v1.ListBillingGroupExchangeRatesResponse">ListBillingGroupExchangeRatesResponse</h3>
+        <p>Response message for the Cost.ListBillingGroupExchangeRates rpc.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>vendor</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The vendor of the request. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>scope</td>
+                  <td><a href="#blueapi.cost.v1.ExchangeRateScope">ExchangeRateScope</a></td>
+                  <td></td>
+                  <td><p>Which billing groups the response covers: every billing group of the company
+(EXCHANGE_RATE_SCOPE_COMPANY), or only those of the caller&#39;s access group
+(EXCHANGE_RATE_SCOPE_ACCESS_GROUP). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>market_rates</td>
+                  <td><a href="#blueapi.cost.v1.MarketRate">MarketRate</a></td>
+                  <td>repeated</td>
+                  <td><p>For each requested month, one entry per distinct `latest_invoice_currency` of the listed
+billing groups other than USD. Empty when every listed billing group invoices in USD. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>billing_groups</td>
+                  <td><a href="#blueapi.cost.v1.BillingGroupExchangeRates">BillingGroupExchangeRates</a></td>
+                  <td>repeated</td>
+                  <td><p>The billing groups the caller can see that have at least one invoice of the vendor in the
+requested range, or in the current month or the 24 months before it. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
         <h3 id="blueapi.cost.v1.ListCalculationPrerequisitesRequest">ListCalculationPrerequisitesRequest</h3>
         <p>WORK-IN-PROGRESS: List the prerequisites for cost calculations.</p>
 
@@ -15196,6 +15366,106 @@ see more info: https://github.com/protocolbuffers/protobuf/blob/main/src/google/
                   <td><a href="#google.protobuf.FieldMask">google.protobuf.FieldMask</a></td>
                   <td></td>
                   <td><p>Optional. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.cost.v1.MarketRate">MarketRate</h3>
+        <p>The market exchange rate for one month and currency pair.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>month</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The month, in YYYY-MM format. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>base</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>ISO 4217 code of the base currency. Always &#34;USD&#34;. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>quote</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Upper-case ISO 4217 code of the quote currency, for example &#34;JPY&#34;. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>rate</td>
+                  <td><a href="#double">double</a></td>
+                  <td>optional</td>
+                  <td><p>Units of `quote` per 1 `base`: the last recorded rate of the month (UTC), or the latest rate
+so far for the current month. Absent when no rate is recorded for the month. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>record_time</td>
+                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
+                  <td></td>
+                  <td><p>When `rate` was recorded. Absent when `rate` is absent. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.cost.v1.MonthlyInvoiceRate">MonthlyInvoiceRate</h3>
+        <p>The invoice exchange rate of one billing group for one month.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>month</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The month, in YYYY-MM format. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>invoice_status</td>
+                  <td><a href="#blueapi.cost.v1.InvoiceStatus">InvoiceStatus</a></td>
+                  <td></td>
+                  <td><p>INVOICE_STATUS_CREATED or INVOICE_STATUS_NOT_CREATED. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>invoice_currency</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Upper-case ISO 4217 code of the invoice currency. Set only when the invoice exists. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>invoice_rate</td>
+                  <td><a href="#double">double</a></td>
+                  <td>optional</td>
+                  <td><p>The effective rate of the invoice: the invoice-currency amount of the vendor&#39;s usage total
+divided by its source amount, not rounded. Exactly 1 for a USD invoice. Absent when the invoice
+does not exist, its usage total is 0, or the invoice item cannot be read. </p></td>
                 </tr>
               
             </tbody>
@@ -17122,6 +17392,64 @@ updates only this value and keeps the payer&#39;s name and CUR type. If the requ
       
 
       
+        <h3 id="blueapi.cost.v1.ExchangeRateScope">ExchangeRateScope</h3>
+        <p>Which billing groups a ListBillingGroupExchangeRates response covers.</p>
+        <table class="enum-table">
+          <thead>
+            <tr><td>Name</td><td>Number</td><td>Description</td></tr>
+          </thead>
+          <tbody>
+            
+              <tr>
+                <td>EXCHANGE_RATE_SCOPE_UNSPECIFIED</td>
+                <td>0</td>
+                <td><p>Not used in responses.</p></td>
+              </tr>
+            
+              <tr>
+                <td>EXCHANGE_RATE_SCOPE_COMPANY</td>
+                <td>1</td>
+                <td><p>Every billing group of the caller&#39;s company.</p></td>
+              </tr>
+            
+              <tr>
+                <td>EXCHANGE_RATE_SCOPE_ACCESS_GROUP</td>
+                <td>2</td>
+                <td><p>Only the billing groups of the caller&#39;s access group.</p></td>
+              </tr>
+            
+          </tbody>
+        </table>
+      
+        <h3 id="blueapi.cost.v1.InvoiceStatus">InvoiceStatus</h3>
+        <p>Whether a billing group has an invoice for a month.</p>
+        <table class="enum-table">
+          <thead>
+            <tr><td>Name</td><td>Number</td><td>Description</td></tr>
+          </thead>
+          <tbody>
+            
+              <tr>
+                <td>INVOICE_STATUS_UNSPECIFIED</td>
+                <td>0</td>
+                <td><p>Not used in responses.</p></td>
+              </tr>
+            
+              <tr>
+                <td>INVOICE_STATUS_CREATED</td>
+                <td>1</td>
+                <td><p>The invoice for the month exists.</p></td>
+              </tr>
+            
+              <tr>
+                <td>INVOICE_STATUS_NOT_CREATED</td>
+                <td>2</td>
+                <td><p>No invoice exists for the month.</p></td>
+              </tr>
+            
+          </tbody>
+        </table>
+      
         <h3 id="blueapi.cost.v1.PeriodRange.Unit">PeriodRange.Unit</h3>
         <p></p>
         <table class="enum-table">
@@ -17662,6 +17990,19 @@ Returns a long-running operation; use GetOperation to poll for completion.</p></
                 <td><a href="#blueapi.cost.v1.GetInvoiceReadinessRequest">GetInvoiceReadinessRequest</a></td>
                 <td><a href="#blueapi.cost.v1.GetInvoiceReadinessResponse">GetInvoiceReadinessResponse</a></td>
                 <td><p>Synchronously checks billing readiness without triggering an export, email, or long-running operation.</p></td>
+              </tr>
+            
+              <tr>
+                <td>ListBillingGroupExchangeRates</td>
+                <td><a href="#blueapi.cost.v1.ListBillingGroupExchangeRatesRequest">ListBillingGroupExchangeRatesRequest</a></td>
+                <td><a href="#blueapi.cost.v1.ListBillingGroupExchangeRatesResponse">ListBillingGroupExchangeRatesResponse</a></td>
+                <td><p>Wave only. Lists, for each billing group the caller can see, the exchange rate
+of each month&#39;s invoice, plus the market rate for each month. Read-only.
+The caller must be a Wave root user or a Wave access-group user; Ripple tokens get PermissionDenied.
+Supported vendors: &#34;aws&#34;, &#34;gcp&#34;. Other vendors return Unimplemented.
+The range is at most 12 months; `start_month` must be 2019-10 or later and `end_month` must not
+be later than the current month (UTC). Invalid ranges return InvalidArgument.
+Amounts are never returned.</p></td>
               </tr>
             
               <tr>
@@ -18389,6 +18730,16 @@ Returns a long-running operation; use GetOperation to poll for completion.</p></
                 <td>GetInvoiceReadiness</td>
                 <td>GET</td>
                 <td>/v1/{vendor}/reports/invoicereadiness</td>
+                <td></td>
+              </tr>
+              
+            
+              
+              
+              <tr>
+                <td>ListBillingGroupExchangeRates</td>
+                <td>GET</td>
+                <td>/v1/{vendor}/billinggroupexchangerates</td>
                 <td></td>
               </tr>
               
