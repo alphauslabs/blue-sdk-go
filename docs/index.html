@@ -62914,6 +62914,19 @@ Only populated when vendor is GCP; empty otherwise. </p></td>
 account. Only populated when vendor is GCP; empty otherwise. </p></td>
                 </tr>
               
+                <tr>
+                  <td>archeraBillingLinkStatus</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Whether Archera has linked an AWS Marketplace billing method on the
+MSP&#39;s Archera organization. Values: PENDING, LINKED, or empty.
+Set only for a live CPPO subscription: an accepted CPPO offer whose
+marketplaceSubscriptionStatus is SUBSCRIPTION_ACTIVE. PENDING means the
+subscription is active but commitment plans cannot be submitted until
+the billing method is linked. Empty for every other payer account.
+Only available in Ripple. </p></td>
+                </tr>
+              
             </tbody>
           </table>
 
