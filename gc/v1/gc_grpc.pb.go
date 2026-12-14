@@ -59,6 +59,8 @@ const (
 	GuaranteedCommitments_GetBillingGroupStatus_FullMethodName                  = "/blueapi.gc.v1.GuaranteedCommitments/GetBillingGroupStatus"
 	GuaranteedCommitments_GetBillingGroupPurchaseNotification_FullMethodName    = "/blueapi.gc.v1.GuaranteedCommitments/GetBillingGroupPurchaseNotification"
 	GuaranteedCommitments_UpdateBillingGroupPurchaseNotification_FullMethodName = "/blueapi.gc.v1.GuaranteedCommitments/UpdateBillingGroupPurchaseNotification"
+	GuaranteedCommitments_GetWavePurchaseNotification_FullMethodName            = "/blueapi.gc.v1.GuaranteedCommitments/GetWavePurchaseNotification"
+	GuaranteedCommitments_UpdateWavePurchaseNotification_FullMethodName         = "/blueapi.gc.v1.GuaranteedCommitments/UpdateWavePurchaseNotification"
 	GuaranteedCommitments_ValidateBillingGroup_FullMethodName                   = "/blueapi.gc.v1.GuaranteedCommitments/ValidateBillingGroup"
 	GuaranteedCommitments_GetAwsPrivateOffer_FullMethodName                     = "/blueapi.gc.v1.GuaranteedCommitments/GetAwsPrivateOffer"
 	GuaranteedCommitments_AcceptBillingGroupTerms_FullMethodName                = "/blueapi.gc.v1.GuaranteedCommitments/AcceptBillingGroupTerms"
@@ -191,6 +193,23 @@ type GuaranteedCommitmentsClient interface {
 	// values are filled in; otherwise the call fails with INVALID_ARGUMENT and nothing is
 	// stored. A disabled setting may have both false. Wave callers get PERMISSION_DENIED.
 	UpdateBillingGroupPurchaseNotification(ctx context.Context, in *UpdateBillingGroupPurchaseNotificationRequest, opts ...grpc.CallOption) (*BillingGroupPurchaseNotification, error)
+	// Wave only. Gets the calling Wave user's own GC notification setting. The user is the
+	// sub-user when signed in as one, else the root user; no user or company ID is taken. When
+	// none has been saved, the setting is disabled with notifySubmitted and notifyActivated true
+	// and no channels. The user's Wave notification channels are listed by the Wave
+	// notification API, not here. Ripple callers get PERMISSION_DENIED.
+	GetWavePurchaseNotification(ctx context.Context, in *GetWavePurchaseNotificationRequest, opts ...grpc.CallOption) (*WavePurchaseNotification, error)
+	// Wave only. Updates the calling Wave user's own GC notification setting. enabled and
+	// notificationChannelIds replace the stored values; an omitted notifySubmitted or
+	// notifyActivated keeps its stored value (true when nothing is stored). Newly added channel
+	// IDs must be the caller's own Wave notification channels, enabled and with a destination;
+	// channels already saved are not re-checked. When enabled, at least one selected channel must
+	// be the caller's, enabled and have a destination, and at least one of notifySubmitted and
+	// notifyActivated must be true after omitted values are filled in; otherwise the call fails
+	// with INVALID_ARGUMENT and nothing is stored. A disabled setting may have no channels and
+	// both false. Notifications are sent in the user's Wave language. Ripple callers get
+	// PERMISSION_DENIED.
+	UpdateWavePurchaseNotification(ctx context.Context, in *UpdateWavePurchaseNotificationRequest, opts ...grpc.CallOption) (*WavePurchaseNotification, error)
 	ValidateBillingGroup(ctx context.Context, in *ValidateBillingGroupRequest, opts ...grpc.CallOption) (*ValidateBillingGroupResponse, error)
 	// Retrieves the AWS Marketplace private offer details for a payer account.
 	// Used by the onboarding "Accept Private Offer" step.
@@ -724,6 +743,26 @@ func (c *guaranteedCommitmentsClient) UpdateBillingGroupPurchaseNotification(ctx
 	return out, nil
 }
 
+func (c *guaranteedCommitmentsClient) GetWavePurchaseNotification(ctx context.Context, in *GetWavePurchaseNotificationRequest, opts ...grpc.CallOption) (*WavePurchaseNotification, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WavePurchaseNotification)
+	err := c.cc.Invoke(ctx, GuaranteedCommitments_GetWavePurchaseNotification_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *guaranteedCommitmentsClient) UpdateWavePurchaseNotification(ctx context.Context, in *UpdateWavePurchaseNotificationRequest, opts ...grpc.CallOption) (*WavePurchaseNotification, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WavePurchaseNotification)
+	err := c.cc.Invoke(ctx, GuaranteedCommitments_UpdateWavePurchaseNotification_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *guaranteedCommitmentsClient) ValidateBillingGroup(ctx context.Context, in *ValidateBillingGroupRequest, opts ...grpc.CallOption) (*ValidateBillingGroupResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ValidateBillingGroupResponse)
@@ -1025,6 +1064,23 @@ type GuaranteedCommitmentsServer interface {
 	// values are filled in; otherwise the call fails with INVALID_ARGUMENT and nothing is
 	// stored. A disabled setting may have both false. Wave callers get PERMISSION_DENIED.
 	UpdateBillingGroupPurchaseNotification(context.Context, *UpdateBillingGroupPurchaseNotificationRequest) (*BillingGroupPurchaseNotification, error)
+	// Wave only. Gets the calling Wave user's own GC notification setting. The user is the
+	// sub-user when signed in as one, else the root user; no user or company ID is taken. When
+	// none has been saved, the setting is disabled with notifySubmitted and notifyActivated true
+	// and no channels. The user's Wave notification channels are listed by the Wave
+	// notification API, not here. Ripple callers get PERMISSION_DENIED.
+	GetWavePurchaseNotification(context.Context, *GetWavePurchaseNotificationRequest) (*WavePurchaseNotification, error)
+	// Wave only. Updates the calling Wave user's own GC notification setting. enabled and
+	// notificationChannelIds replace the stored values; an omitted notifySubmitted or
+	// notifyActivated keeps its stored value (true when nothing is stored). Newly added channel
+	// IDs must be the caller's own Wave notification channels, enabled and with a destination;
+	// channels already saved are not re-checked. When enabled, at least one selected channel must
+	// be the caller's, enabled and have a destination, and at least one of notifySubmitted and
+	// notifyActivated must be true after omitted values are filled in; otherwise the call fails
+	// with INVALID_ARGUMENT and nothing is stored. A disabled setting may have no channels and
+	// both false. Notifications are sent in the user's Wave language. Ripple callers get
+	// PERMISSION_DENIED.
+	UpdateWavePurchaseNotification(context.Context, *UpdateWavePurchaseNotificationRequest) (*WavePurchaseNotification, error)
 	ValidateBillingGroup(context.Context, *ValidateBillingGroupRequest) (*ValidateBillingGroupResponse, error)
 	// Retrieves the AWS Marketplace private offer details for a payer account.
 	// Used by the onboarding "Accept Private Offer" step.
@@ -1205,6 +1261,12 @@ func (UnimplementedGuaranteedCommitmentsServer) GetBillingGroupPurchaseNotificat
 }
 func (UnimplementedGuaranteedCommitmentsServer) UpdateBillingGroupPurchaseNotification(context.Context, *UpdateBillingGroupPurchaseNotificationRequest) (*BillingGroupPurchaseNotification, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateBillingGroupPurchaseNotification not implemented")
+}
+func (UnimplementedGuaranteedCommitmentsServer) GetWavePurchaseNotification(context.Context, *GetWavePurchaseNotificationRequest) (*WavePurchaseNotification, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetWavePurchaseNotification not implemented")
+}
+func (UnimplementedGuaranteedCommitmentsServer) UpdateWavePurchaseNotification(context.Context, *UpdateWavePurchaseNotificationRequest) (*WavePurchaseNotification, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateWavePurchaseNotification not implemented")
 }
 func (UnimplementedGuaranteedCommitmentsServer) ValidateBillingGroup(context.Context, *ValidateBillingGroupRequest) (*ValidateBillingGroupResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ValidateBillingGroup not implemented")
@@ -2005,6 +2067,42 @@ func _GuaranteedCommitments_UpdateBillingGroupPurchaseNotification_Handler(srv i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GuaranteedCommitments_GetWavePurchaseNotification_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWavePurchaseNotificationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GuaranteedCommitmentsServer).GetWavePurchaseNotification(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GuaranteedCommitments_GetWavePurchaseNotification_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GuaranteedCommitmentsServer).GetWavePurchaseNotification(ctx, req.(*GetWavePurchaseNotificationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GuaranteedCommitments_UpdateWavePurchaseNotification_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateWavePurchaseNotificationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GuaranteedCommitmentsServer).UpdateWavePurchaseNotification(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GuaranteedCommitments_UpdateWavePurchaseNotification_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GuaranteedCommitmentsServer).UpdateWavePurchaseNotification(ctx, req.(*UpdateWavePurchaseNotificationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _GuaranteedCommitments_ValidateBillingGroup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ValidateBillingGroupRequest)
 	if err := dec(in); err != nil {
@@ -2501,6 +2599,14 @@ var GuaranteedCommitments_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateBillingGroupPurchaseNotification",
 			Handler:    _GuaranteedCommitments_UpdateBillingGroupPurchaseNotification_Handler,
+		},
+		{
+			MethodName: "GetWavePurchaseNotification",
+			Handler:    _GuaranteedCommitments_GetWavePurchaseNotification_Handler,
+		},
+		{
+			MethodName: "UpdateWavePurchaseNotification",
+			Handler:    _GuaranteedCommitments_UpdateWavePurchaseNotification_Handler,
 		},
 		{
 			MethodName: "ValidateBillingGroup",
