@@ -5262,6 +5262,10 @@
                   <a href="#blueapi.gc.v1.WavePurchaseNotification"><span class="badge">M</span>WavePurchaseNotification</a>
                 </li>
               
+                <li>
+                  <a href="#blueapi.gc.v1.WavePurchaseNotificationChannel"><span class="badge">M</span>WavePurchaseNotificationChannel</a>
+                </li>
+              
               
                 <li>
                   <a href="#blueapi.gc.v1.CommitmentInventoryStatus"><span class="badge">E</span>CommitmentInventoryStatus</a>
@@ -66487,7 +66491,9 @@ notifySubmitted and notifyActivated must be true. </p></td>
                   <td>notificationChannelIds</td>
                   <td><a href="#string">string</a></td>
                   <td>repeated</td>
-                  <td><p>The caller&#39;s own Wave notification channel IDs to notify. Replaces the stored list. </p></td>
+                  <td><p>The Wave notification channel IDs to notify. Replaces the stored list. Newly added IDs must
+be the caller&#39;s own channels; IDs already stored, including ones another user of a shared
+setting added, may be kept. </p></td>
                 </tr>
               
             </tbody>
@@ -66863,7 +66869,7 @@ Default value is false. </p></td>
         
       
         <h3 id="blueapi.gc.v1.WavePurchaseNotification">WavePurchaseNotification</h3>
-        <p>A Wave user's own GC notification setting. It covers the billing groups the user can see:</p><p>their own company, or the members of their access group.</p>
+        <p>A Wave user's GC notification setting: the sub-user's own, else the root user's. SSO users</p><p>share the root user's setting (as in Budget Alerts), so its channels may have been added by</p><p>different users; see `channels`. It covers the billing groups the user can see: their own</p><p>company, or the members of their access group.</p>
 
         
           <table class="field-table">
@@ -66897,8 +66903,9 @@ Default value is false. </p></td>
                   <td>notificationChannelIds</td>
                   <td><a href="#string">string</a></td>
                   <td>repeated</td>
-                  <td><p>The user&#39;s Wave notification channel IDs, as stored. An ID missing from the user&#39;s
-channels refers to a channel that has since been deleted. </p></td>
+                  <td><p>The setting&#39;s Wave notification channel IDs, as stored. On a shared setting some may have
+been added by another user, so an ID missing from the caller&#39;s own channels is not
+necessarily deleted: see `channels` (`deleted`, `ownedByCaller`). </p></td>
                 </tr>
               
                 <tr>
@@ -66906,6 +66913,77 @@ channels refers to a channel that has since been deleted. </p></td>
                   <td><a href="#string">string</a></td>
                   <td></td>
                   <td><p>When the setting was last updated, RFC3339. Empty if never saved. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>channels</td>
+                  <td><a href="#blueapi.gc.v1.WavePurchaseNotificationChannel">WavePurchaseNotificationChannel</a></td>
+                  <td>repeated</td>
+                  <td><p>Details of each saved channel, in notificationChannelIds order. SSO users share their root
+user&#39;s setting, so it can hold channels another user added; the caller&#39;s page lists only
+their own channels and uses this to show the others. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.gc.v1.WavePurchaseNotificationChannel">WavePurchaseNotificationChannel</h3>
+        <p>A channel saved on a Wave user's GC notification setting. Never includes destinations</p><p>(email addresses or webhook URLs).</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>id</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The channel ID. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>name</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The channel&#39;s display name. Empty when the channel was deleted. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>type</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The channel type: &#34;email&#34;, &#34;slack&#34; or &#34;msteams&#34;. Empty when the channel was deleted. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>usable</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td></td>
+                  <td><p>Whether the channel can receive notifications: an existing Wave channel that is enabled and
+has a destination. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>ownedByCaller</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td></td>
+                  <td><p>Whether the caller created the channel. False for a channel another user of the shared
+setting added (for example an SSO user on the root user&#39;s setting), and always false when
+deleted is true, since a deleted channel&#39;s owner is no longer known. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>deleted</td>
+                  <td><a href="#bool">bool</a></td>
+                  <td></td>
+                  <td><p>Whether the channel no longer exists. </p></td>
                 </tr>
               
             </tbody>
@@ -67801,24 +67879,28 @@ stored. A disabled setting may have both false. Wave callers get PERMISSION_DENI
                 <td>GetWavePurchaseNotification</td>
                 <td><a href="#blueapi.gc.v1.GetWavePurchaseNotificationRequest">GetWavePurchaseNotificationRequest</a></td>
                 <td><a href="#blueapi.gc.v1.WavePurchaseNotification">WavePurchaseNotification</a></td>
-                <td><p>Wave only. Gets the calling Wave user&#39;s own GC notification setting. The user is the
-sub-user when signed in as one, else the root user; no user or company ID is taken. When
-none has been saved, the setting is disabled with notifySubmitted and notifyActivated true
-and no channels. The user&#39;s Wave notification channels are listed by the Wave
-notification API, not here. Ripple callers get PERMISSION_DENIED.</p></td>
+                <td><p>Wave only. Gets the calling Wave user&#39;s GC notification setting. It belongs to the sub-user
+when signed in as one, else the root user; SSO users share the root user&#39;s setting, as in
+Budget Alerts. No user or company ID is taken. When none has been saved, the setting is
+disabled with notifySubmitted and notifyActivated true and no channels. `channels` describes
+each saved channel, including ones another user of a shared setting added; the caller&#39;s own
+channels to choose from are listed by the Wave notification API. Ripple callers get
+PERMISSION_DENIED.</p></td>
               </tr>
             
               <tr>
                 <td>UpdateWavePurchaseNotification</td>
                 <td><a href="#blueapi.gc.v1.UpdateWavePurchaseNotificationRequest">UpdateWavePurchaseNotificationRequest</a></td>
                 <td><a href="#blueapi.gc.v1.WavePurchaseNotification">WavePurchaseNotification</a></td>
-                <td><p>Wave only. Updates the calling Wave user&#39;s own GC notification setting. enabled and
-notificationChannelIds replace the stored values; an omitted notifySubmitted or
-notifyActivated keeps its stored value (true when nothing is stored). Newly added channel
-IDs must be the caller&#39;s own Wave notification channels, enabled and with a destination;
-channels already saved are not re-checked. When enabled, at least one selected channel must
-be the caller&#39;s, enabled and have a destination, and at least one of notifySubmitted and
-notifyActivated must be true after omitted values are filled in; otherwise the call fails
+                <td><p>Wave only. Updates the calling Wave user&#39;s GC notification setting (shared with the root
+user for SSO users, as in Get). enabled and notificationChannelIds replace the stored
+values; an omitted notifySubmitted or notifyActivated keeps its stored value (true when
+nothing is stored). Newly added channel IDs must be the caller&#39;s own Wave notification
+channels, enabled and with a destination; channels already saved are not re-checked, so a
+shared setting keeps channels other users added. When enabled, at least one selected
+channel, kept or newly added, must be a Wave channel that is enabled and has a destination,
+and at least one of notifySubmitted and notifyActivated must be true after omitted values
+are filled in; otherwise the call fails
 with INVALID_ARGUMENT and nothing is stored. A disabled setting may have no channels and
 both false. Notifications are sent in the user&#39;s Wave language. Ripple callers get
 PERMISSION_DENIED.</p></td>

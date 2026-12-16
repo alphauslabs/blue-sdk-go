@@ -3740,7 +3740,9 @@ type UpdateWavePurchaseNotificationRequest struct {
 	// the stored value; true when nothing is stored. When enabled is true, at least one of
 	// notifySubmitted and notifyActivated must be true.
 	NotifyActivated *bool `protobuf:"varint,3,opt,name=notifyActivated,proto3,oneof" json:"notifyActivated,omitempty"`
-	// The caller's own Wave notification channel IDs to notify. Replaces the stored list.
+	// The Wave notification channel IDs to notify. Replaces the stored list. Newly added IDs must
+	// be the caller's own channels; IDs already stored, including ones another user of a shared
+	// setting added, may be kept.
 	NotificationChannelIds []string `protobuf:"bytes,4,rep,name=notificationChannelIds,proto3" json:"notificationChannelIds,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -14034,8 +14036,10 @@ func (x *BillingGroupPurchaseNotification) GetNotifyActivated() bool {
 	return false
 }
 
-// A Wave user's own GC notification setting. It covers the billing groups the user can see:
-// their own company, or the members of their access group.
+// A Wave user's GC notification setting: the sub-user's own, else the root user's. SSO users
+// share the root user's setting (as in Budget Alerts), so its channels may have been added by
+// different users; see `channels`. It covers the billing groups the user can see: their own
+// company, or the members of their access group.
 type WavePurchaseNotification struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Whether GC purchases are notified to this Wave user.
@@ -14044,11 +14048,16 @@ type WavePurchaseNotification struct {
 	NotifySubmitted bool `protobuf:"varint,2,opt,name=notifySubmitted,proto3" json:"notifySubmitted,omitempty"`
 	// Whether an activated plan (completed by Archera) is notified. True when never saved.
 	NotifyActivated bool `protobuf:"varint,3,opt,name=notifyActivated,proto3" json:"notifyActivated,omitempty"`
-	// The user's Wave notification channel IDs, as stored. An ID missing from the user's
-	// channels refers to a channel that has since been deleted.
+	// The setting's Wave notification channel IDs, as stored. On a shared setting some may have
+	// been added by another user, so an ID missing from the caller's own channels is not
+	// necessarily deleted: see `channels` (`deleted`, `ownedByCaller`).
 	NotificationChannelIds []string `protobuf:"bytes,4,rep,name=notificationChannelIds,proto3" json:"notificationChannelIds,omitempty"`
 	// When the setting was last updated, RFC3339. Empty if never saved.
-	UpdatedAt     string `protobuf:"bytes,5,opt,name=updatedAt,proto3" json:"updatedAt,omitempty"`
+	UpdatedAt string `protobuf:"bytes,5,opt,name=updatedAt,proto3" json:"updatedAt,omitempty"`
+	// Details of each saved channel, in notificationChannelIds order. SSO users share their root
+	// user's setting, so it can hold channels another user added; the caller's page lists only
+	// their own channels and uses this to show the others.
+	Channels      []*WavePurchaseNotificationChannel `protobuf:"bytes,6,rep,name=channels,proto3" json:"channels,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -14118,6 +14127,108 @@ func (x *WavePurchaseNotification) GetUpdatedAt() string {
 	return ""
 }
 
+func (x *WavePurchaseNotification) GetChannels() []*WavePurchaseNotificationChannel {
+	if x != nil {
+		return x.Channels
+	}
+	return nil
+}
+
+// A channel saved on a Wave user's GC notification setting. Never includes destinations
+// (email addresses or webhook URLs).
+type WavePurchaseNotificationChannel struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The channel ID.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The channel's display name. Empty when the channel was deleted.
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The channel type: "email", "slack" or "msteams". Empty when the channel was deleted.
+	Type string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	// Whether the channel can receive notifications: an existing Wave channel that is enabled and
+	// has a destination.
+	Usable bool `protobuf:"varint,4,opt,name=usable,proto3" json:"usable,omitempty"`
+	// Whether the caller created the channel. False for a channel another user of the shared
+	// setting added (for example an SSO user on the root user's setting), and always false when
+	// deleted is true, since a deleted channel's owner is no longer known.
+	OwnedByCaller bool `protobuf:"varint,5,opt,name=ownedByCaller,proto3" json:"ownedByCaller,omitempty"`
+	// Whether the channel no longer exists.
+	Deleted       bool `protobuf:"varint,6,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WavePurchaseNotificationChannel) Reset() {
+	*x = WavePurchaseNotificationChannel{}
+	mi := &file_gc_v1_gc_proto_msgTypes[143]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WavePurchaseNotificationChannel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WavePurchaseNotificationChannel) ProtoMessage() {}
+
+func (x *WavePurchaseNotificationChannel) ProtoReflect() protoreflect.Message {
+	mi := &file_gc_v1_gc_proto_msgTypes[143]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WavePurchaseNotificationChannel.ProtoReflect.Descriptor instead.
+func (*WavePurchaseNotificationChannel) Descriptor() ([]byte, []int) {
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{143}
+}
+
+func (x *WavePurchaseNotificationChannel) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *WavePurchaseNotificationChannel) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *WavePurchaseNotificationChannel) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *WavePurchaseNotificationChannel) GetUsable() bool {
+	if x != nil {
+		return x.Usable
+	}
+	return false
+}
+
+func (x *WavePurchaseNotificationChannel) GetOwnedByCaller() bool {
+	if x != nil {
+		return x.OwnedByCaller
+	}
+	return false
+}
+
+func (x *WavePurchaseNotificationChannel) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
+}
+
 // A Ripple notification channel the MSP can choose. Never includes destinations
 // (email addresses or webhook URLs).
 type NotificationChannelSummary struct {
@@ -14138,7 +14249,7 @@ type NotificationChannelSummary struct {
 
 func (x *NotificationChannelSummary) Reset() {
 	*x = NotificationChannelSummary{}
-	mi := &file_gc_v1_gc_proto_msgTypes[143]
+	mi := &file_gc_v1_gc_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14150,7 +14261,7 @@ func (x *NotificationChannelSummary) String() string {
 func (*NotificationChannelSummary) ProtoMessage() {}
 
 func (x *NotificationChannelSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[143]
+	mi := &file_gc_v1_gc_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14163,7 +14274,7 @@ func (x *NotificationChannelSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotificationChannelSummary.ProtoReflect.Descriptor instead.
 func (*NotificationChannelSummary) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{143}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *NotificationChannelSummary) GetId() string {
@@ -14219,7 +14330,7 @@ type GetBillingGroupPurchaseNotificationResponse struct {
 
 func (x *GetBillingGroupPurchaseNotificationResponse) Reset() {
 	*x = GetBillingGroupPurchaseNotificationResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[144]
+	mi := &file_gc_v1_gc_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14231,7 +14342,7 @@ func (x *GetBillingGroupPurchaseNotificationResponse) String() string {
 func (*GetBillingGroupPurchaseNotificationResponse) ProtoMessage() {}
 
 func (x *GetBillingGroupPurchaseNotificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[144]
+	mi := &file_gc_v1_gc_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14244,7 +14355,7 @@ func (x *GetBillingGroupPurchaseNotificationResponse) ProtoReflect() protoreflec
 
 // Deprecated: Use GetBillingGroupPurchaseNotificationResponse.ProtoReflect.Descriptor instead.
 func (*GetBillingGroupPurchaseNotificationResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{144}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *GetBillingGroupPurchaseNotificationResponse) GetSetting() *BillingGroupPurchaseNotification {
@@ -14284,7 +14395,7 @@ type ValidateBillingGroupResponse struct {
 
 func (x *ValidateBillingGroupResponse) Reset() {
 	*x = ValidateBillingGroupResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[145]
+	mi := &file_gc_v1_gc_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14296,7 +14407,7 @@ func (x *ValidateBillingGroupResponse) String() string {
 func (*ValidateBillingGroupResponse) ProtoMessage() {}
 
 func (x *ValidateBillingGroupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[145]
+	mi := &file_gc_v1_gc_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14309,7 +14420,7 @@ func (x *ValidateBillingGroupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidateBillingGroupResponse.ProtoReflect.Descriptor instead.
 func (*ValidateBillingGroupResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{145}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *ValidateBillingGroupResponse) GetOk() bool {
@@ -14360,7 +14471,7 @@ type GetAwsPrivateOfferResponse struct {
 
 func (x *GetAwsPrivateOfferResponse) Reset() {
 	*x = GetAwsPrivateOfferResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[146]
+	mi := &file_gc_v1_gc_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14372,7 +14483,7 @@ func (x *GetAwsPrivateOfferResponse) String() string {
 func (*GetAwsPrivateOfferResponse) ProtoMessage() {}
 
 func (x *GetAwsPrivateOfferResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[146]
+	mi := &file_gc_v1_gc_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14385,7 +14496,7 @@ func (x *GetAwsPrivateOfferResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAwsPrivateOfferResponse.ProtoReflect.Descriptor instead.
 func (*GetAwsPrivateOfferResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{146}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *GetAwsPrivateOfferResponse) GetPayerAccountId() string {
@@ -14460,7 +14571,7 @@ type AcceptBillingGroupTermsResponse struct {
 
 func (x *AcceptBillingGroupTermsResponse) Reset() {
 	*x = AcceptBillingGroupTermsResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[147]
+	mi := &file_gc_v1_gc_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14472,7 +14583,7 @@ func (x *AcceptBillingGroupTermsResponse) String() string {
 func (*AcceptBillingGroupTermsResponse) ProtoMessage() {}
 
 func (x *AcceptBillingGroupTermsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[147]
+	mi := &file_gc_v1_gc_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14485,7 +14596,7 @@ func (x *AcceptBillingGroupTermsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AcceptBillingGroupTermsResponse.ProtoReflect.Descriptor instead.
 func (*AcceptBillingGroupTermsResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{147}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *AcceptBillingGroupTermsResponse) GetTermsAcceptance() *TermsAcceptance {
@@ -14504,7 +14615,7 @@ type ListDraftPurchasePlansResponse struct {
 
 func (x *ListDraftPurchasePlansResponse) Reset() {
 	*x = ListDraftPurchasePlansResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[148]
+	mi := &file_gc_v1_gc_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14516,7 +14627,7 @@ func (x *ListDraftPurchasePlansResponse) String() string {
 func (*ListDraftPurchasePlansResponse) ProtoMessage() {}
 
 func (x *ListDraftPurchasePlansResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[148]
+	mi := &file_gc_v1_gc_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14529,7 +14640,7 @@ func (x *ListDraftPurchasePlansResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDraftPurchasePlansResponse.ProtoReflect.Descriptor instead.
 func (*ListDraftPurchasePlansResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{148}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *ListDraftPurchasePlansResponse) GetPlans() []*DefaultPurchasePlan {
@@ -14551,7 +14662,7 @@ type DeleteDraftPurchasePlanResponse struct {
 
 func (x *DeleteDraftPurchasePlanResponse) Reset() {
 	*x = DeleteDraftPurchasePlanResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[149]
+	mi := &file_gc_v1_gc_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14563,7 +14674,7 @@ func (x *DeleteDraftPurchasePlanResponse) String() string {
 func (*DeleteDraftPurchasePlanResponse) ProtoMessage() {}
 
 func (x *DeleteDraftPurchasePlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[149]
+	mi := &file_gc_v1_gc_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14576,7 +14687,7 @@ func (x *DeleteDraftPurchasePlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDraftPurchasePlanResponse.ProtoReflect.Descriptor instead.
 func (*DeleteDraftPurchasePlanResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{149}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *DeleteDraftPurchasePlanResponse) GetPlanId() string {
@@ -14605,7 +14716,7 @@ type GetAvailableCommitmentTypesResponse struct {
 
 func (x *GetAvailableCommitmentTypesResponse) Reset() {
 	*x = GetAvailableCommitmentTypesResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[150]
+	mi := &file_gc_v1_gc_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14617,7 +14728,7 @@ func (x *GetAvailableCommitmentTypesResponse) String() string {
 func (*GetAvailableCommitmentTypesResponse) ProtoMessage() {}
 
 func (x *GetAvailableCommitmentTypesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[150]
+	mi := &file_gc_v1_gc_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14630,7 +14741,7 @@ func (x *GetAvailableCommitmentTypesResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use GetAvailableCommitmentTypesResponse.ProtoReflect.Descriptor instead.
 func (*GetAvailableCommitmentTypesResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{150}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *GetAvailableCommitmentTypesResponse) GetTypes() []string {
@@ -14662,7 +14773,7 @@ type GetGuaranteedCommitmentTemplateUrlResponse struct {
 
 func (x *GetGuaranteedCommitmentTemplateUrlResponse) Reset() {
 	*x = GetGuaranteedCommitmentTemplateUrlResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[151]
+	mi := &file_gc_v1_gc_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14674,7 +14785,7 @@ func (x *GetGuaranteedCommitmentTemplateUrlResponse) String() string {
 func (*GetGuaranteedCommitmentTemplateUrlResponse) ProtoMessage() {}
 
 func (x *GetGuaranteedCommitmentTemplateUrlResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[151]
+	mi := &file_gc_v1_gc_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14687,7 +14798,7 @@ func (x *GetGuaranteedCommitmentTemplateUrlResponse) ProtoReflect() protoreflect
 
 // Deprecated: Use GetGuaranteedCommitmentTemplateUrlResponse.ProtoReflect.Descriptor instead.
 func (*GetGuaranteedCommitmentTemplateUrlResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{151}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *GetGuaranteedCommitmentTemplateUrlResponse) GetLaunchUrl() string {
@@ -14769,7 +14880,7 @@ type CreateGuaranteedCommitmentAccessResponse struct {
 
 func (x *CreateGuaranteedCommitmentAccessResponse) Reset() {
 	*x = CreateGuaranteedCommitmentAccessResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[152]
+	mi := &file_gc_v1_gc_proto_msgTypes[153]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14781,7 +14892,7 @@ func (x *CreateGuaranteedCommitmentAccessResponse) String() string {
 func (*CreateGuaranteedCommitmentAccessResponse) ProtoMessage() {}
 
 func (x *CreateGuaranteedCommitmentAccessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[152]
+	mi := &file_gc_v1_gc_proto_msgTypes[153]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14794,7 +14905,7 @@ func (x *CreateGuaranteedCommitmentAccessResponse) ProtoReflect() protoreflect.M
 
 // Deprecated: Use CreateGuaranteedCommitmentAccessResponse.ProtoReflect.Descriptor instead.
 func (*CreateGuaranteedCommitmentAccessResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{152}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *CreateGuaranteedCommitmentAccessResponse) GetTarget() string {
@@ -14890,7 +15001,7 @@ type GetPurchasePlansDetailsResponse struct {
 
 func (x *GetPurchasePlansDetailsResponse) Reset() {
 	*x = GetPurchasePlansDetailsResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[153]
+	mi := &file_gc_v1_gc_proto_msgTypes[154]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14902,7 +15013,7 @@ func (x *GetPurchasePlansDetailsResponse) String() string {
 func (*GetPurchasePlansDetailsResponse) ProtoMessage() {}
 
 func (x *GetPurchasePlansDetailsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[153]
+	mi := &file_gc_v1_gc_proto_msgTypes[154]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14915,7 +15026,7 @@ func (x *GetPurchasePlansDetailsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPurchasePlansDetailsResponse.ProtoReflect.Descriptor instead.
 func (*GetPurchasePlansDetailsResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{153}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *GetPurchasePlansDetailsResponse) GetPlan() *DefaultPurchasePlan {
@@ -14958,7 +15069,7 @@ type GetPurchasePlanHistoryResponse struct {
 
 func (x *GetPurchasePlanHistoryResponse) Reset() {
 	*x = GetPurchasePlanHistoryResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[154]
+	mi := &file_gc_v1_gc_proto_msgTypes[155]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14970,7 +15081,7 @@ func (x *GetPurchasePlanHistoryResponse) String() string {
 func (*GetPurchasePlanHistoryResponse) ProtoMessage() {}
 
 func (x *GetPurchasePlanHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[154]
+	mi := &file_gc_v1_gc_proto_msgTypes[155]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14983,7 +15094,7 @@ func (x *GetPurchasePlanHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPurchasePlanHistoryResponse.ProtoReflect.Descriptor instead.
 func (*GetPurchasePlanHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{154}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{155}
 }
 
 func (x *GetPurchasePlanHistoryResponse) GetHistory() []*PlanHistoryEntry {
@@ -15002,7 +15113,7 @@ type CreateCustomCommitmentPlanResponse struct {
 
 func (x *CreateCustomCommitmentPlanResponse) Reset() {
 	*x = CreateCustomCommitmentPlanResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[155]
+	mi := &file_gc_v1_gc_proto_msgTypes[156]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15014,7 +15125,7 @@ func (x *CreateCustomCommitmentPlanResponse) String() string {
 func (*CreateCustomCommitmentPlanResponse) ProtoMessage() {}
 
 func (x *CreateCustomCommitmentPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[155]
+	mi := &file_gc_v1_gc_proto_msgTypes[156]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15027,7 +15138,7 @@ func (x *CreateCustomCommitmentPlanResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use CreateCustomCommitmentPlanResponse.ProtoReflect.Descriptor instead.
 func (*CreateCustomCommitmentPlanResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{155}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{156}
 }
 
 func (x *CreateCustomCommitmentPlanResponse) GetPlans() []*DefaultPurchasePlan {
@@ -15050,7 +15161,7 @@ type AzureArcheraOrgFeatureStatus struct {
 
 func (x *AzureArcheraOrgFeatureStatus) Reset() {
 	*x = AzureArcheraOrgFeatureStatus{}
-	mi := &file_gc_v1_gc_proto_msgTypes[156]
+	mi := &file_gc_v1_gc_proto_msgTypes[157]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15062,7 +15173,7 @@ func (x *AzureArcheraOrgFeatureStatus) String() string {
 func (*AzureArcheraOrgFeatureStatus) ProtoMessage() {}
 
 func (x *AzureArcheraOrgFeatureStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[156]
+	mi := &file_gc_v1_gc_proto_msgTypes[157]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15075,7 +15186,7 @@ func (x *AzureArcheraOrgFeatureStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AzureArcheraOrgFeatureStatus.ProtoReflect.Descriptor instead.
 func (*AzureArcheraOrgFeatureStatus) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{156}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *AzureArcheraOrgFeatureStatus) GetDetail() *structpb.Value {
@@ -15118,7 +15229,7 @@ type AzureArcheraOrgLeaseBudget struct {
 
 func (x *AzureArcheraOrgLeaseBudget) Reset() {
 	*x = AzureArcheraOrgLeaseBudget{}
-	mi := &file_gc_v1_gc_proto_msgTypes[157]
+	mi := &file_gc_v1_gc_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15130,7 +15241,7 @@ func (x *AzureArcheraOrgLeaseBudget) String() string {
 func (*AzureArcheraOrgLeaseBudget) ProtoMessage() {}
 
 func (x *AzureArcheraOrgLeaseBudget) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[157]
+	mi := &file_gc_v1_gc_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15143,7 +15254,7 @@ func (x *AzureArcheraOrgLeaseBudget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AzureArcheraOrgLeaseBudget.ProtoReflect.Descriptor instead.
 func (*AzureArcheraOrgLeaseBudget) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{157}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{158}
 }
 
 func (x *AzureArcheraOrgLeaseBudget) GetBudget() float64 {
@@ -15217,7 +15328,7 @@ type AzureArcheraOrg struct {
 
 func (x *AzureArcheraOrg) Reset() {
 	*x = AzureArcheraOrg{}
-	mi := &file_gc_v1_gc_proto_msgTypes[158]
+	mi := &file_gc_v1_gc_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15229,7 +15340,7 @@ func (x *AzureArcheraOrg) String() string {
 func (*AzureArcheraOrg) ProtoMessage() {}
 
 func (x *AzureArcheraOrg) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[158]
+	mi := &file_gc_v1_gc_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15242,7 +15353,7 @@ func (x *AzureArcheraOrg) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AzureArcheraOrg.ProtoReflect.Descriptor instead.
 func (*AzureArcheraOrg) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{158}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *AzureArcheraOrg) GetApplyBalanceToPremiums() bool {
@@ -15523,7 +15634,7 @@ type AzureOnboardingCreatedBy struct {
 
 func (x *AzureOnboardingCreatedBy) Reset() {
 	*x = AzureOnboardingCreatedBy{}
-	mi := &file_gc_v1_gc_proto_msgTypes[159]
+	mi := &file_gc_v1_gc_proto_msgTypes[160]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15535,7 +15646,7 @@ func (x *AzureOnboardingCreatedBy) String() string {
 func (*AzureOnboardingCreatedBy) ProtoMessage() {}
 
 func (x *AzureOnboardingCreatedBy) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[159]
+	mi := &file_gc_v1_gc_proto_msgTypes[160]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15548,7 +15659,7 @@ func (x *AzureOnboardingCreatedBy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AzureOnboardingCreatedBy.ProtoReflect.Descriptor instead.
 func (*AzureOnboardingCreatedBy) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{159}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{160}
 }
 
 func (x *AzureOnboardingCreatedBy) GetOnboardingId() string {
@@ -15619,7 +15730,7 @@ type AzureOnboardingState struct {
 
 func (x *AzureOnboardingState) Reset() {
 	*x = AzureOnboardingState{}
-	mi := &file_gc_v1_gc_proto_msgTypes[160]
+	mi := &file_gc_v1_gc_proto_msgTypes[161]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15631,7 +15742,7 @@ func (x *AzureOnboardingState) String() string {
 func (*AzureOnboardingState) ProtoMessage() {}
 
 func (x *AzureOnboardingState) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[160]
+	mi := &file_gc_v1_gc_proto_msgTypes[161]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15644,7 +15755,7 @@ func (x *AzureOnboardingState) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AzureOnboardingState.ProtoReflect.Descriptor instead.
 func (*AzureOnboardingState) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{160}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{161}
 }
 
 func (x *AzureOnboardingState) GetOnboardingId() string {
@@ -15853,7 +15964,7 @@ type StartAzureOnboardingResponse struct {
 
 func (x *StartAzureOnboardingResponse) Reset() {
 	*x = StartAzureOnboardingResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[161]
+	mi := &file_gc_v1_gc_proto_msgTypes[162]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15865,7 +15976,7 @@ func (x *StartAzureOnboardingResponse) String() string {
 func (*StartAzureOnboardingResponse) ProtoMessage() {}
 
 func (x *StartAzureOnboardingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[161]
+	mi := &file_gc_v1_gc_proto_msgTypes[162]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15878,7 +15989,7 @@ func (x *StartAzureOnboardingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartAzureOnboardingResponse.ProtoReflect.Descriptor instead.
 func (*StartAzureOnboardingResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{161}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *StartAzureOnboardingResponse) GetOnboardingId() string {
@@ -15920,7 +16031,7 @@ type GetAzureOnboardingAuthUrlResponse struct {
 
 func (x *GetAzureOnboardingAuthUrlResponse) Reset() {
 	*x = GetAzureOnboardingAuthUrlResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[162]
+	mi := &file_gc_v1_gc_proto_msgTypes[163]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15932,7 +16043,7 @@ func (x *GetAzureOnboardingAuthUrlResponse) String() string {
 func (*GetAzureOnboardingAuthUrlResponse) ProtoMessage() {}
 
 func (x *GetAzureOnboardingAuthUrlResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[162]
+	mi := &file_gc_v1_gc_proto_msgTypes[163]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15945,7 +16056,7 @@ func (x *GetAzureOnboardingAuthUrlResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetAzureOnboardingAuthUrlResponse.ProtoReflect.Descriptor instead.
 func (*GetAzureOnboardingAuthUrlResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{162}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *GetAzureOnboardingAuthUrlResponse) GetUrl() string {
@@ -15971,7 +16082,7 @@ type AzureAccount struct {
 
 func (x *AzureAccount) Reset() {
 	*x = AzureAccount{}
-	mi := &file_gc_v1_gc_proto_msgTypes[163]
+	mi := &file_gc_v1_gc_proto_msgTypes[164]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15983,7 +16094,7 @@ func (x *AzureAccount) String() string {
 func (*AzureAccount) ProtoMessage() {}
 
 func (x *AzureAccount) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[163]
+	mi := &file_gc_v1_gc_proto_msgTypes[164]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15996,7 +16107,7 @@ func (x *AzureAccount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AzureAccount.ProtoReflect.Descriptor instead.
 func (*AzureAccount) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{163}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{164}
 }
 
 func (x *AzureAccount) GetAccountId() string {
@@ -16044,7 +16155,7 @@ type ListAzureOnboardingAccountsResponse struct {
 
 func (x *ListAzureOnboardingAccountsResponse) Reset() {
 	*x = ListAzureOnboardingAccountsResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[164]
+	mi := &file_gc_v1_gc_proto_msgTypes[165]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16056,7 +16167,7 @@ func (x *ListAzureOnboardingAccountsResponse) String() string {
 func (*ListAzureOnboardingAccountsResponse) ProtoMessage() {}
 
 func (x *ListAzureOnboardingAccountsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[164]
+	mi := &file_gc_v1_gc_proto_msgTypes[165]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16069,7 +16180,7 @@ func (x *ListAzureOnboardingAccountsResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ListAzureOnboardingAccountsResponse.ProtoReflect.Descriptor instead.
 func (*ListAzureOnboardingAccountsResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{164}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *ListAzureOnboardingAccountsResponse) GetAccounts() []*AzureAccount {
@@ -16093,7 +16204,7 @@ type AzureIntegrationFeatureStatus struct {
 
 func (x *AzureIntegrationFeatureStatus) Reset() {
 	*x = AzureIntegrationFeatureStatus{}
-	mi := &file_gc_v1_gc_proto_msgTypes[165]
+	mi := &file_gc_v1_gc_proto_msgTypes[166]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16105,7 +16216,7 @@ func (x *AzureIntegrationFeatureStatus) String() string {
 func (*AzureIntegrationFeatureStatus) ProtoMessage() {}
 
 func (x *AzureIntegrationFeatureStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[165]
+	mi := &file_gc_v1_gc_proto_msgTypes[166]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16118,7 +16229,7 @@ func (x *AzureIntegrationFeatureStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AzureIntegrationFeatureStatus.ProtoReflect.Descriptor instead.
 func (*AzureIntegrationFeatureStatus) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{165}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{166}
 }
 
 func (x *AzureIntegrationFeatureStatus) GetFeature() string {
@@ -16158,7 +16269,7 @@ type AzureIntegrationOnboarding struct {
 
 func (x *AzureIntegrationOnboarding) Reset() {
 	*x = AzureIntegrationOnboarding{}
-	mi := &file_gc_v1_gc_proto_msgTypes[166]
+	mi := &file_gc_v1_gc_proto_msgTypes[167]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16170,7 +16281,7 @@ func (x *AzureIntegrationOnboarding) String() string {
 func (*AzureIntegrationOnboarding) ProtoMessage() {}
 
 func (x *AzureIntegrationOnboarding) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[166]
+	mi := &file_gc_v1_gc_proto_msgTypes[167]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16183,7 +16294,7 @@ func (x *AzureIntegrationOnboarding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AzureIntegrationOnboarding.ProtoReflect.Descriptor instead.
 func (*AzureIntegrationOnboarding) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{166}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{167}
 }
 
 func (x *AzureIntegrationOnboarding) GetId() string {
@@ -16275,7 +16386,7 @@ type AzureIntegration struct {
 
 func (x *AzureIntegration) Reset() {
 	*x = AzureIntegration{}
-	mi := &file_gc_v1_gc_proto_msgTypes[167]
+	mi := &file_gc_v1_gc_proto_msgTypes[168]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16287,7 +16398,7 @@ func (x *AzureIntegration) String() string {
 func (*AzureIntegration) ProtoMessage() {}
 
 func (x *AzureIntegration) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[167]
+	mi := &file_gc_v1_gc_proto_msgTypes[168]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16300,7 +16411,7 @@ func (x *AzureIntegration) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AzureIntegration.ProtoReflect.Descriptor instead.
 func (*AzureIntegration) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{167}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{168}
 }
 
 func (x *AzureIntegration) GetId() string {
@@ -16488,7 +16599,7 @@ type CreateAzureIntegrationResponse struct {
 
 func (x *CreateAzureIntegrationResponse) Reset() {
 	*x = CreateAzureIntegrationResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[168]
+	mi := &file_gc_v1_gc_proto_msgTypes[169]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16500,7 +16611,7 @@ func (x *CreateAzureIntegrationResponse) String() string {
 func (*CreateAzureIntegrationResponse) ProtoMessage() {}
 
 func (x *CreateAzureIntegrationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[168]
+	mi := &file_gc_v1_gc_proto_msgTypes[169]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16513,7 +16624,7 @@ func (x *CreateAzureIntegrationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateAzureIntegrationResponse.ProtoReflect.Descriptor instead.
 func (*CreateAzureIntegrationResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{168}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{169}
 }
 
 func (x *CreateAzureIntegrationResponse) GetSuccess() bool {
@@ -16575,7 +16686,7 @@ type ListAzureIntegrationsResponse struct {
 
 func (x *ListAzureIntegrationsResponse) Reset() {
 	*x = ListAzureIntegrationsResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[169]
+	mi := &file_gc_v1_gc_proto_msgTypes[170]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16587,7 +16698,7 @@ func (x *ListAzureIntegrationsResponse) String() string {
 func (*ListAzureIntegrationsResponse) ProtoMessage() {}
 
 func (x *ListAzureIntegrationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[169]
+	mi := &file_gc_v1_gc_proto_msgTypes[170]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16600,7 +16711,7 @@ func (x *ListAzureIntegrationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAzureIntegrationsResponse.ProtoReflect.Descriptor instead.
 func (*ListAzureIntegrationsResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{169}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{170}
 }
 
 func (x *ListAzureIntegrationsResponse) GetIntegrations() []*AzureIntegration {
@@ -16628,7 +16739,7 @@ type DeleteAzureIntegrationResponse struct {
 
 func (x *DeleteAzureIntegrationResponse) Reset() {
 	*x = DeleteAzureIntegrationResponse{}
-	mi := &file_gc_v1_gc_proto_msgTypes[170]
+	mi := &file_gc_v1_gc_proto_msgTypes[171]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16640,7 +16751,7 @@ func (x *DeleteAzureIntegrationResponse) String() string {
 func (*DeleteAzureIntegrationResponse) ProtoMessage() {}
 
 func (x *DeleteAzureIntegrationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[170]
+	mi := &file_gc_v1_gc_proto_msgTypes[171]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16653,7 +16764,7 @@ func (x *DeleteAzureIntegrationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteAzureIntegrationResponse.ProtoReflect.Descriptor instead.
 func (*DeleteAzureIntegrationResponse) Descriptor() ([]byte, []int) {
-	return file_gc_v1_gc_proto_rawDescGZIP(), []int{170}
+	return file_gc_v1_gc_proto_rawDescGZIP(), []int{171}
 }
 
 func (x *DeleteAzureIntegrationResponse) GetSuccess() bool {
@@ -16694,7 +16805,7 @@ type VerifyAwsOnboardingResponse_AwsOnboardingFeatureCheck struct {
 
 func (x *VerifyAwsOnboardingResponse_AwsOnboardingFeatureCheck) Reset() {
 	*x = VerifyAwsOnboardingResponse_AwsOnboardingFeatureCheck{}
-	mi := &file_gc_v1_gc_proto_msgTypes[172]
+	mi := &file_gc_v1_gc_proto_msgTypes[173]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16706,7 +16817,7 @@ func (x *VerifyAwsOnboardingResponse_AwsOnboardingFeatureCheck) String() string 
 func (*VerifyAwsOnboardingResponse_AwsOnboardingFeatureCheck) ProtoMessage() {}
 
 func (x *VerifyAwsOnboardingResponse_AwsOnboardingFeatureCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[172]
+	mi := &file_gc_v1_gc_proto_msgTypes[173]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16757,7 +16868,7 @@ type ListPayerAccountsResponse_PayerAccount struct {
 
 func (x *ListPayerAccountsResponse_PayerAccount) Reset() {
 	*x = ListPayerAccountsResponse_PayerAccount{}
-	mi := &file_gc_v1_gc_proto_msgTypes[173]
+	mi := &file_gc_v1_gc_proto_msgTypes[174]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16769,7 +16880,7 @@ func (x *ListPayerAccountsResponse_PayerAccount) String() string {
 func (*ListPayerAccountsResponse_PayerAccount) ProtoMessage() {}
 
 func (x *ListPayerAccountsResponse_PayerAccount) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[173]
+	mi := &file_gc_v1_gc_proto_msgTypes[174]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16861,7 +16972,7 @@ type ListBillingGroupsResponse_BillingGroup struct {
 
 func (x *ListBillingGroupsResponse_BillingGroup) Reset() {
 	*x = ListBillingGroupsResponse_BillingGroup{}
-	mi := &file_gc_v1_gc_proto_msgTypes[174]
+	mi := &file_gc_v1_gc_proto_msgTypes[175]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16873,7 +16984,7 @@ func (x *ListBillingGroupsResponse_BillingGroup) String() string {
 func (*ListBillingGroupsResponse_BillingGroup) ProtoMessage() {}
 
 func (x *ListBillingGroupsResponse_BillingGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_gc_v1_gc_proto_msgTypes[174]
+	mi := &file_gc_v1_gc_proto_msgTypes[175]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19809,7 +19920,7 @@ var file_gc_v1_gc_proto_rawDesc = string([]byte{
 	0x6f, 0x74, 0x69, 0x66, 0x79, 0x41, 0x63, 0x74, 0x69, 0x76, 0x61, 0x74, 0x65, 0x64, 0x88, 0x01,
 	0x01, 0x42, 0x12, 0x0a, 0x10, 0x5f, 0x6e, 0x6f, 0x74, 0x69, 0x66, 0x79, 0x53, 0x75, 0x62, 0x6d,
 	0x69, 0x74, 0x74, 0x65, 0x64, 0x42, 0x12, 0x0a, 0x10, 0x5f, 0x6e, 0x6f, 0x74, 0x69, 0x66, 0x79,
-	0x41, 0x63, 0x74, 0x69, 0x76, 0x61, 0x74, 0x65, 0x64, 0x22, 0xde, 0x01, 0x0a, 0x18, 0x57, 0x61,
+	0x41, 0x63, 0x74, 0x69, 0x76, 0x61, 0x74, 0x65, 0x64, 0x22, 0xaa, 0x02, 0x0a, 0x18, 0x57, 0x61,
 	0x76, 0x65, 0x50, 0x75, 0x72, 0x63, 0x68, 0x61, 0x73, 0x65, 0x4e, 0x6f, 0x74, 0x69, 0x66, 0x69,
 	0x63, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x18, 0x0a, 0x07, 0x65, 0x6e, 0x61, 0x62, 0x6c, 0x65,
 	0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x08, 0x52, 0x07, 0x65, 0x6e, 0x61, 0x62, 0x6c, 0x65, 0x64,
@@ -19823,7 +19934,23 @@ var file_gc_v1_gc_proto_rawDesc = string([]byte{
 	0x20, 0x03, 0x28, 0x09, 0x52, 0x16, 0x6e, 0x6f, 0x74, 0x69, 0x66, 0x69, 0x63, 0x61, 0x74, 0x69,
 	0x6f, 0x6e, 0x43, 0x68, 0x61, 0x6e, 0x6e, 0x65, 0x6c, 0x49, 0x64, 0x73, 0x12, 0x1c, 0x0a, 0x09,
 	0x75, 0x70, 0x64, 0x61, 0x74, 0x65, 0x64, 0x41, 0x74, 0x18, 0x05, 0x20, 0x01, 0x28, 0x09, 0x52,
-	0x09, 0x75, 0x70, 0x64, 0x61, 0x74, 0x65, 0x64, 0x41, 0x74, 0x22, 0x86, 0x01, 0x0a, 0x1a, 0x4e,
+	0x09, 0x75, 0x70, 0x64, 0x61, 0x74, 0x65, 0x64, 0x41, 0x74, 0x12, 0x4a, 0x0a, 0x08, 0x63, 0x68,
+	0x61, 0x6e, 0x6e, 0x65, 0x6c, 0x73, 0x18, 0x06, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x2e, 0x2e, 0x62,
+	0x6c, 0x75, 0x65, 0x61, 0x70, 0x69, 0x2e, 0x67, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x57, 0x61, 0x76,
+	0x65, 0x50, 0x75, 0x72, 0x63, 0x68, 0x61, 0x73, 0x65, 0x4e, 0x6f, 0x74, 0x69, 0x66, 0x69, 0x63,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x43, 0x68, 0x61, 0x6e, 0x6e, 0x65, 0x6c, 0x52, 0x08, 0x63, 0x68,
+	0x61, 0x6e, 0x6e, 0x65, 0x6c, 0x73, 0x22, 0xb1, 0x01, 0x0a, 0x1f, 0x57, 0x61, 0x76, 0x65, 0x50,
+	0x75, 0x72, 0x63, 0x68, 0x61, 0x73, 0x65, 0x4e, 0x6f, 0x74, 0x69, 0x66, 0x69, 0x63, 0x61, 0x74,
+	0x69, 0x6f, 0x6e, 0x43, 0x68, 0x61, 0x6e, 0x6e, 0x65, 0x6c, 0x12, 0x0e, 0x0a, 0x02, 0x69, 0x64,
+	0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x02, 0x69, 0x64, 0x12, 0x12, 0x0a, 0x04, 0x6e, 0x61,
+	0x6d, 0x65, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x52, 0x04, 0x6e, 0x61, 0x6d, 0x65, 0x12, 0x12,
+	0x0a, 0x04, 0x74, 0x79, 0x70, 0x65, 0x18, 0x03, 0x20, 0x01, 0x28, 0x09, 0x52, 0x04, 0x74, 0x79,
+	0x70, 0x65, 0x12, 0x16, 0x0a, 0x06, 0x75, 0x73, 0x61, 0x62, 0x6c, 0x65, 0x18, 0x04, 0x20, 0x01,
+	0x28, 0x08, 0x52, 0x06, 0x75, 0x73, 0x61, 0x62, 0x6c, 0x65, 0x12, 0x24, 0x0a, 0x0d, 0x6f, 0x77,
+	0x6e, 0x65, 0x64, 0x42, 0x79, 0x43, 0x61, 0x6c, 0x6c, 0x65, 0x72, 0x18, 0x05, 0x20, 0x01, 0x28,
+	0x08, 0x52, 0x0d, 0x6f, 0x77, 0x6e, 0x65, 0x64, 0x42, 0x79, 0x43, 0x61, 0x6c, 0x6c, 0x65, 0x72,
+	0x12, 0x18, 0x0a, 0x07, 0x64, 0x65, 0x6c, 0x65, 0x74, 0x65, 0x64, 0x18, 0x06, 0x20, 0x01, 0x28,
+	0x08, 0x52, 0x07, 0x64, 0x65, 0x6c, 0x65, 0x74, 0x65, 0x64, 0x22, 0x86, 0x01, 0x0a, 0x1a, 0x4e,
 	0x6f, 0x74, 0x69, 0x66, 0x69, 0x63, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x43, 0x68, 0x61, 0x6e, 0x6e,
 	0x65, 0x6c, 0x53, 0x75, 0x6d, 0x6d, 0x61, 0x72, 0x79, 0x12, 0x0e, 0x0a, 0x02, 0x69, 0x64, 0x18,
 	0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x02, 0x69, 0x64, 0x12, 0x12, 0x0a, 0x04, 0x6e, 0x61, 0x6d,
@@ -21095,7 +21222,7 @@ func file_gc_v1_gc_proto_rawDescGZIP() []byte {
 }
 
 var file_gc_v1_gc_proto_enumTypes = make([]protoimpl.EnumInfo, 14)
-var file_gc_v1_gc_proto_msgTypes = make([]protoimpl.MessageInfo, 176)
+var file_gc_v1_gc_proto_msgTypes = make([]protoimpl.MessageInfo, 177)
 var file_gc_v1_gc_proto_goTypes = []any{
 	(TermsConsentState)(0),                        // 0: blueapi.gc.v1.TermsConsentState
 	(Provider)(0),                                 // 1: blueapi.gc.v1.Provider
@@ -21254,41 +21381,42 @@ var file_gc_v1_gc_proto_goTypes = []any{
 	(*GetBillingGroupStatusResponse)(nil),                                                 // 154: blueapi.gc.v1.GetBillingGroupStatusResponse
 	(*BillingGroupPurchaseNotification)(nil),                                              // 155: blueapi.gc.v1.BillingGroupPurchaseNotification
 	(*WavePurchaseNotification)(nil),                                                      // 156: blueapi.gc.v1.WavePurchaseNotification
-	(*NotificationChannelSummary)(nil),                                                    // 157: blueapi.gc.v1.NotificationChannelSummary
-	(*GetBillingGroupPurchaseNotificationResponse)(nil),                                   // 158: blueapi.gc.v1.GetBillingGroupPurchaseNotificationResponse
-	(*ValidateBillingGroupResponse)(nil),                                                  // 159: blueapi.gc.v1.ValidateBillingGroupResponse
-	(*GetAwsPrivateOfferResponse)(nil),                                                    // 160: blueapi.gc.v1.GetAwsPrivateOfferResponse
-	(*AcceptBillingGroupTermsResponse)(nil),                                               // 161: blueapi.gc.v1.AcceptBillingGroupTermsResponse
-	(*ListDraftPurchasePlansResponse)(nil),                                                // 162: blueapi.gc.v1.ListDraftPurchasePlansResponse
-	(*DeleteDraftPurchasePlanResponse)(nil),                                               // 163: blueapi.gc.v1.DeleteDraftPurchasePlanResponse
-	(*GetAvailableCommitmentTypesResponse)(nil),                                           // 164: blueapi.gc.v1.GetAvailableCommitmentTypesResponse
-	(*GetGuaranteedCommitmentTemplateUrlResponse)(nil),                                    // 165: blueapi.gc.v1.GetGuaranteedCommitmentTemplateUrlResponse
-	(*CreateGuaranteedCommitmentAccessResponse)(nil),                                      // 166: blueapi.gc.v1.CreateGuaranteedCommitmentAccessResponse
-	(*GetPurchasePlansDetailsResponse)(nil),                                               // 167: blueapi.gc.v1.GetPurchasePlansDetailsResponse
-	(*GetPurchasePlanHistoryResponse)(nil),                                                // 168: blueapi.gc.v1.GetPurchasePlanHistoryResponse
-	(*CreateCustomCommitmentPlanResponse)(nil),                                            // 169: blueapi.gc.v1.CreateCustomCommitmentPlanResponse
-	(*AzureArcheraOrgFeatureStatus)(nil),                                                  // 170: blueapi.gc.v1.AzureArcheraOrgFeatureStatus
-	(*AzureArcheraOrgLeaseBudget)(nil),                                                    // 171: blueapi.gc.v1.AzureArcheraOrgLeaseBudget
-	(*AzureArcheraOrg)(nil),                                                               // 172: blueapi.gc.v1.AzureArcheraOrg
-	(*AzureOnboardingCreatedBy)(nil),                                                      // 173: blueapi.gc.v1.AzureOnboardingCreatedBy
-	(*AzureOnboardingState)(nil),                                                          // 174: blueapi.gc.v1.AzureOnboardingState
-	(*StartAzureOnboardingResponse)(nil),                                                  // 175: blueapi.gc.v1.StartAzureOnboardingResponse
-	(*GetAzureOnboardingAuthUrlResponse)(nil),                                             // 176: blueapi.gc.v1.GetAzureOnboardingAuthUrlResponse
-	(*AzureAccount)(nil),                                                                  // 177: blueapi.gc.v1.AzureAccount
-	(*ListAzureOnboardingAccountsResponse)(nil),                                           // 178: blueapi.gc.v1.ListAzureOnboardingAccountsResponse
-	(*AzureIntegrationFeatureStatus)(nil),                                                 // 179: blueapi.gc.v1.AzureIntegrationFeatureStatus
-	(*AzureIntegrationOnboarding)(nil),                                                    // 180: blueapi.gc.v1.AzureIntegrationOnboarding
-	(*AzureIntegration)(nil),                                                              // 181: blueapi.gc.v1.AzureIntegration
-	(*CreateAzureIntegrationResponse)(nil),                                                // 182: blueapi.gc.v1.CreateAzureIntegrationResponse
-	(*ListAzureIntegrationsResponse)(nil),                                                 // 183: blueapi.gc.v1.ListAzureIntegrationsResponse
-	(*DeleteAzureIntegrationResponse)(nil),                                                // 184: blueapi.gc.v1.DeleteAzureIntegrationResponse
-	nil,                                                                                   // 185: blueapi.gc.v1.AggregateMetrics.SummariesEntry
-	(*VerifyAwsOnboardingResponse_AwsOnboardingFeatureCheck)(nil),                         // 186: blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
-	(*ListPayerAccountsResponse_PayerAccount)(nil),                                        // 187: blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount
-	(*ListBillingGroupsResponse_BillingGroup)(nil),                                        // 188: blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup
-	nil,                     // 189: blueapi.gc.v1.AzureArcheraOrg.ProviderRootSegmentIdsEntry
-	(*structpb.Value)(nil),  // 190: google.protobuf.Value
-	(*structpb.Struct)(nil), // 191: google.protobuf.Struct
+	(*WavePurchaseNotificationChannel)(nil),                                               // 157: blueapi.gc.v1.WavePurchaseNotificationChannel
+	(*NotificationChannelSummary)(nil),                                                    // 158: blueapi.gc.v1.NotificationChannelSummary
+	(*GetBillingGroupPurchaseNotificationResponse)(nil),                                   // 159: blueapi.gc.v1.GetBillingGroupPurchaseNotificationResponse
+	(*ValidateBillingGroupResponse)(nil),                                                  // 160: blueapi.gc.v1.ValidateBillingGroupResponse
+	(*GetAwsPrivateOfferResponse)(nil),                                                    // 161: blueapi.gc.v1.GetAwsPrivateOfferResponse
+	(*AcceptBillingGroupTermsResponse)(nil),                                               // 162: blueapi.gc.v1.AcceptBillingGroupTermsResponse
+	(*ListDraftPurchasePlansResponse)(nil),                                                // 163: blueapi.gc.v1.ListDraftPurchasePlansResponse
+	(*DeleteDraftPurchasePlanResponse)(nil),                                               // 164: blueapi.gc.v1.DeleteDraftPurchasePlanResponse
+	(*GetAvailableCommitmentTypesResponse)(nil),                                           // 165: blueapi.gc.v1.GetAvailableCommitmentTypesResponse
+	(*GetGuaranteedCommitmentTemplateUrlResponse)(nil),                                    // 166: blueapi.gc.v1.GetGuaranteedCommitmentTemplateUrlResponse
+	(*CreateGuaranteedCommitmentAccessResponse)(nil),                                      // 167: blueapi.gc.v1.CreateGuaranteedCommitmentAccessResponse
+	(*GetPurchasePlansDetailsResponse)(nil),                                               // 168: blueapi.gc.v1.GetPurchasePlansDetailsResponse
+	(*GetPurchasePlanHistoryResponse)(nil),                                                // 169: blueapi.gc.v1.GetPurchasePlanHistoryResponse
+	(*CreateCustomCommitmentPlanResponse)(nil),                                            // 170: blueapi.gc.v1.CreateCustomCommitmentPlanResponse
+	(*AzureArcheraOrgFeatureStatus)(nil),                                                  // 171: blueapi.gc.v1.AzureArcheraOrgFeatureStatus
+	(*AzureArcheraOrgLeaseBudget)(nil),                                                    // 172: blueapi.gc.v1.AzureArcheraOrgLeaseBudget
+	(*AzureArcheraOrg)(nil),                                                               // 173: blueapi.gc.v1.AzureArcheraOrg
+	(*AzureOnboardingCreatedBy)(nil),                                                      // 174: blueapi.gc.v1.AzureOnboardingCreatedBy
+	(*AzureOnboardingState)(nil),                                                          // 175: blueapi.gc.v1.AzureOnboardingState
+	(*StartAzureOnboardingResponse)(nil),                                                  // 176: blueapi.gc.v1.StartAzureOnboardingResponse
+	(*GetAzureOnboardingAuthUrlResponse)(nil),                                             // 177: blueapi.gc.v1.GetAzureOnboardingAuthUrlResponse
+	(*AzureAccount)(nil),                                                                  // 178: blueapi.gc.v1.AzureAccount
+	(*ListAzureOnboardingAccountsResponse)(nil),                                           // 179: blueapi.gc.v1.ListAzureOnboardingAccountsResponse
+	(*AzureIntegrationFeatureStatus)(nil),                                                 // 180: blueapi.gc.v1.AzureIntegrationFeatureStatus
+	(*AzureIntegrationOnboarding)(nil),                                                    // 181: blueapi.gc.v1.AzureIntegrationOnboarding
+	(*AzureIntegration)(nil),                                                              // 182: blueapi.gc.v1.AzureIntegration
+	(*CreateAzureIntegrationResponse)(nil),                                                // 183: blueapi.gc.v1.CreateAzureIntegrationResponse
+	(*ListAzureIntegrationsResponse)(nil),                                                 // 184: blueapi.gc.v1.ListAzureIntegrationsResponse
+	(*DeleteAzureIntegrationResponse)(nil),                                                // 185: blueapi.gc.v1.DeleteAzureIntegrationResponse
+	nil,                                                                                   // 186: blueapi.gc.v1.AggregateMetrics.SummariesEntry
+	(*VerifyAwsOnboardingResponse_AwsOnboardingFeatureCheck)(nil),                         // 187: blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
+	(*ListPayerAccountsResponse_PayerAccount)(nil),                                        // 188: blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount
+	(*ListBillingGroupsResponse_BillingGroup)(nil),                                        // 189: blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup
+	nil,                     // 190: blueapi.gc.v1.AzureArcheraOrg.ProviderRootSegmentIdsEntry
+	(*structpb.Value)(nil),  // 191: google.protobuf.Value
+	(*structpb.Struct)(nil), // 192: google.protobuf.Struct
 }
 var file_gc_v1_gc_proto_depIdxs = []int32{
 	8,   // 0: blueapi.gc.v1.ConfigureGCPOnboardingRequest.action:type_name -> blueapi.gc.v1.ConfigureGCPOnboardingRequest.Action
@@ -21302,38 +21430,38 @@ var file_gc_v1_gc_proto_depIdxs = []int32{
 	48,  // 8: blueapi.gc.v1.VerifyAwsOnboardingRequest.existingCur:type_name -> blueapi.gc.v1.AwsExistingCur
 	1,   // 9: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.provider:type_name -> blueapi.gc.v1.Provider
 	133, // 10: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.includedContractSpecs:type_name -> blueapi.gc.v1.ContractSpec
-	190, // 11: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.coverageId:type_name -> google.protobuf.Value
-	190, // 12: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.createdBy:type_name -> google.protobuf.Value
-	190, // 13: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.executionPolicy:type_name -> google.protobuf.Value
-	190, // 14: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.minimumUpfrontInterestRate:type_name -> google.protobuf.Value
-	190, // 15: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.recommendWithinCoveredAccounts:type_name -> google.protobuf.Value
+	191, // 11: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.coverageId:type_name -> google.protobuf.Value
+	191, // 12: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.createdBy:type_name -> google.protobuf.Value
+	191, // 13: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.executionPolicy:type_name -> google.protobuf.Value
+	191, // 14: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.minimumUpfrontInterestRate:type_name -> google.protobuf.Value
+	191, // 15: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.recommendWithinCoveredAccounts:type_name -> google.protobuf.Value
 	129, // 16: blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest.segment:type_name -> blueapi.gc.v1.Segment
 	133, // 17: blueapi.gc.v1.CreateCustomCommitmentPlanRequest.includedContractSpecs:type_name -> blueapi.gc.v1.ContractSpec
-	190, // 18: blueapi.gc.v1.UpdateAzureOnboardingRequest.resourceGroupRegion:type_name -> google.protobuf.Value
-	190, // 19: blueapi.gc.v1.UpdateAzureOnboardingRequest.storageAccountRegion:type_name -> google.protobuf.Value
-	190, // 20: blueapi.gc.v1.UpdateAzureOnboardingRequest.resourceGroupTags:type_name -> google.protobuf.Value
-	190, // 21: blueapi.gc.v1.UpdateAzureOnboardingRequest.storageAccountTags:type_name -> google.protobuf.Value
-	173, // 22: blueapi.gc.v1.UpdateAzureOnboardingRequest.createdBy:type_name -> blueapi.gc.v1.AzureOnboardingCreatedBy
-	190, // 23: blueapi.gc.v1.UpdateAzureOnboardingRequest.integration:type_name -> google.protobuf.Value
-	172, // 24: blueapi.gc.v1.UpdateAzureOnboardingRequest.org:type_name -> blueapi.gc.v1.AzureArcheraOrg
-	190, // 25: blueapi.gc.v1.ValidateAzureAppInstallRequest.resourceGroupRegion:type_name -> google.protobuf.Value
-	190, // 26: blueapi.gc.v1.ValidateAzureAppInstallRequest.storageAccountRegion:type_name -> google.protobuf.Value
-	190, // 27: blueapi.gc.v1.ValidateAzureAppInstallRequest.resourceGroupTags:type_name -> google.protobuf.Value
-	190, // 28: blueapi.gc.v1.ValidateAzureAppInstallRequest.storageAccountTags:type_name -> google.protobuf.Value
-	173, // 29: blueapi.gc.v1.ValidateAzureAppInstallRequest.createdBy:type_name -> blueapi.gc.v1.AzureOnboardingCreatedBy
-	190, // 30: blueapi.gc.v1.ValidateAzureAppInstallRequest.integration:type_name -> google.protobuf.Value
-	172, // 31: blueapi.gc.v1.ValidateAzureAppInstallRequest.org:type_name -> blueapi.gc.v1.AzureArcheraOrg
-	190, // 32: blueapi.gc.v1.CreateAzureIntegrationRequest.resourceGroupRegion:type_name -> google.protobuf.Value
-	190, // 33: blueapi.gc.v1.CreateAzureIntegrationRequest.storageAccountRegion:type_name -> google.protobuf.Value
-	190, // 34: blueapi.gc.v1.CreateAzureIntegrationRequest.resourceGroupTags:type_name -> google.protobuf.Value
-	190, // 35: blueapi.gc.v1.CreateAzureIntegrationRequest.storageAccountTags:type_name -> google.protobuf.Value
+	191, // 18: blueapi.gc.v1.UpdateAzureOnboardingRequest.resourceGroupRegion:type_name -> google.protobuf.Value
+	191, // 19: blueapi.gc.v1.UpdateAzureOnboardingRequest.storageAccountRegion:type_name -> google.protobuf.Value
+	191, // 20: blueapi.gc.v1.UpdateAzureOnboardingRequest.resourceGroupTags:type_name -> google.protobuf.Value
+	191, // 21: blueapi.gc.v1.UpdateAzureOnboardingRequest.storageAccountTags:type_name -> google.protobuf.Value
+	174, // 22: blueapi.gc.v1.UpdateAzureOnboardingRequest.createdBy:type_name -> blueapi.gc.v1.AzureOnboardingCreatedBy
+	191, // 23: blueapi.gc.v1.UpdateAzureOnboardingRequest.integration:type_name -> google.protobuf.Value
+	173, // 24: blueapi.gc.v1.UpdateAzureOnboardingRequest.org:type_name -> blueapi.gc.v1.AzureArcheraOrg
+	191, // 25: blueapi.gc.v1.ValidateAzureAppInstallRequest.resourceGroupRegion:type_name -> google.protobuf.Value
+	191, // 26: blueapi.gc.v1.ValidateAzureAppInstallRequest.storageAccountRegion:type_name -> google.protobuf.Value
+	191, // 27: blueapi.gc.v1.ValidateAzureAppInstallRequest.resourceGroupTags:type_name -> google.protobuf.Value
+	191, // 28: blueapi.gc.v1.ValidateAzureAppInstallRequest.storageAccountTags:type_name -> google.protobuf.Value
+	174, // 29: blueapi.gc.v1.ValidateAzureAppInstallRequest.createdBy:type_name -> blueapi.gc.v1.AzureOnboardingCreatedBy
+	191, // 30: blueapi.gc.v1.ValidateAzureAppInstallRequest.integration:type_name -> google.protobuf.Value
+	173, // 31: blueapi.gc.v1.ValidateAzureAppInstallRequest.org:type_name -> blueapi.gc.v1.AzureArcheraOrg
+	191, // 32: blueapi.gc.v1.CreateAzureIntegrationRequest.resourceGroupRegion:type_name -> google.protobuf.Value
+	191, // 33: blueapi.gc.v1.CreateAzureIntegrationRequest.storageAccountRegion:type_name -> google.protobuf.Value
+	191, // 34: blueapi.gc.v1.CreateAzureIntegrationRequest.resourceGroupTags:type_name -> google.protobuf.Value
+	191, // 35: blueapi.gc.v1.CreateAzureIntegrationRequest.storageAccountTags:type_name -> google.protobuf.Value
 	0,   // 36: blueapi.gc.v1.GetTermsConsentStatusResponse.state:type_name -> blueapi.gc.v1.TermsConsentState
 	84,  // 37: blueapi.gc.v1.GetTermsConsentStatusResponse.activeVersion:type_name -> blueapi.gc.v1.TermsOfServiceVersion
 	87,  // 38: blueapi.gc.v1.AcceptTermsResponse.consent:type_name -> blueapi.gc.v1.TermsConsentRecord
 	85,  // 39: blueapi.gc.v1.AcceptTermsResponse.consentStatus:type_name -> blueapi.gc.v1.GetTermsConsentStatusResponse
-	191, // 40: blueapi.gc.v1.CommitmentPlanLineItem.contractSpec:type_name -> google.protobuf.Struct
-	191, // 41: blueapi.gc.v1.CommitmentPlanLineItem.offer:type_name -> google.protobuf.Struct
-	191, // 42: blueapi.gc.v1.CommitmentPlanResourceMatch.resource:type_name -> google.protobuf.Struct
+	192, // 40: blueapi.gc.v1.CommitmentPlanLineItem.contractSpec:type_name -> google.protobuf.Struct
+	192, // 41: blueapi.gc.v1.CommitmentPlanLineItem.offer:type_name -> google.protobuf.Struct
+	192, // 42: blueapi.gc.v1.CommitmentPlanResourceMatch.resource:type_name -> google.protobuf.Struct
 	95,  // 43: blueapi.gc.v1.ListCommitmentsResponse.commitments:type_name -> blueapi.gc.v1.Commitment
 	97,  // 44: blueapi.gc.v1.CommitmentsChartResponse.data:type_name -> blueapi.gc.v1.CommitmentsChartData
 	99,  // 45: blueapi.gc.v1.CommitmentsUtilizationResponse.data:type_name -> blueapi.gc.v1.CommitmentsUtilizationData
@@ -21371,241 +21499,242 @@ var file_gc_v1_gc_proto_depIdxs = []int32{
 	118, // 77: blueapi.gc.v1.ProjectedPremiumSeries.premiums:type_name -> blueapi.gc.v1.MonthlyPremium
 	120, // 78: blueapi.gc.v1.CalculateProjectedRevenueResponse.results:type_name -> blueapi.gc.v1.ProjectedRevenue
 	1,   // 79: blueapi.gc.v1.Resource.provider:type_name -> blueapi.gc.v1.Provider
-	191, // 80: blueapi.gc.v1.Resource.tags:type_name -> google.protobuf.Struct
+	192, // 80: blueapi.gc.v1.Resource.tags:type_name -> google.protobuf.Struct
 	123, // 81: blueapi.gc.v1.ListResourcesResponse.resources:type_name -> blueapi.gc.v1.Resource
 	125, // 82: blueapi.gc.v1.GetResourceDailyUsageResponse.dailyUsage:type_name -> blueapi.gc.v1.ResourceDailyUsage
-	190, // 83: blueapi.gc.v1.ReservableResource.name:type_name -> google.protobuf.Value
-	190, // 84: blueapi.gc.v1.ReservableResource.resourceGroup:type_name -> google.protobuf.Value
-	191, // 85: blueapi.gc.v1.ReservableResource.tags:type_name -> google.protobuf.Struct
-	191, // 86: blueapi.gc.v1.ReservableResource.providerTags:type_name -> google.protobuf.Struct
-	191, // 87: blueapi.gc.v1.ReservableResource.userTags:type_name -> google.protobuf.Struct
-	190, // 88: blueapi.gc.v1.ReservableResource.availabilityZone:type_name -> google.protobuf.Value
-	190, // 89: blueapi.gc.v1.ReservableResource.cacheEngine:type_name -> google.protobuf.Value
-	190, // 90: blueapi.gc.v1.ReservableResource.databaseEngine:type_name -> google.protobuf.Value
-	190, // 91: blueapi.gc.v1.ReservableResource.description:type_name -> google.protobuf.Value
-	190, // 92: blueapi.gc.v1.ReservableResource.io:type_name -> google.protobuf.Value
-	190, // 93: blueapi.gc.v1.ReservableResource.isMultiAz:type_name -> google.protobuf.Value
-	190, // 94: blueapi.gc.v1.ReservableResource.skuName:type_name -> google.protobuf.Value
-	190, // 95: blueapi.gc.v1.ReservableResource.taxType:type_name -> google.protobuf.Value
+	191, // 83: blueapi.gc.v1.ReservableResource.name:type_name -> google.protobuf.Value
+	191, // 84: blueapi.gc.v1.ReservableResource.resourceGroup:type_name -> google.protobuf.Value
+	192, // 85: blueapi.gc.v1.ReservableResource.tags:type_name -> google.protobuf.Struct
+	192, // 86: blueapi.gc.v1.ReservableResource.providerTags:type_name -> google.protobuf.Struct
+	192, // 87: blueapi.gc.v1.ReservableResource.userTags:type_name -> google.protobuf.Struct
+	191, // 88: blueapi.gc.v1.ReservableResource.availabilityZone:type_name -> google.protobuf.Value
+	191, // 89: blueapi.gc.v1.ReservableResource.cacheEngine:type_name -> google.protobuf.Value
+	191, // 90: blueapi.gc.v1.ReservableResource.databaseEngine:type_name -> google.protobuf.Value
+	191, // 91: blueapi.gc.v1.ReservableResource.description:type_name -> google.protobuf.Value
+	191, // 92: blueapi.gc.v1.ReservableResource.io:type_name -> google.protobuf.Value
+	191, // 93: blueapi.gc.v1.ReservableResource.isMultiAz:type_name -> google.protobuf.Value
+	191, // 94: blueapi.gc.v1.ReservableResource.skuName:type_name -> google.protobuf.Value
+	191, // 95: blueapi.gc.v1.ReservableResource.taxType:type_name -> google.protobuf.Value
 	125, // 96: blueapi.gc.v1.ReservableResource.dailyUsages:type_name -> blueapi.gc.v1.ResourceDailyUsage
 	127, // 97: blueapi.gc.v1.ListReservableResourcesResponse.resources:type_name -> blueapi.gc.v1.ReservableResource
 	1,   // 98: blueapi.gc.v1.Segment.provider:type_name -> blueapi.gc.v1.Provider
 	1,   // 99: blueapi.gc.v1.SegmentDetails.provider:type_name -> blueapi.gc.v1.Provider
 	130, // 100: blueapi.gc.v1.SegmentDetails.createdBy:type_name -> blueapi.gc.v1.SegmentCreator
-	191, // 101: blueapi.gc.v1.SegmentDetails.params:type_name -> google.protobuf.Struct
+	192, // 101: blueapi.gc.v1.SegmentDetails.params:type_name -> google.protobuf.Struct
 	131, // 102: blueapi.gc.v1.SegmentDetails.purchasePlans:type_name -> blueapi.gc.v1.PurchasePlan
-	191, // 103: blueapi.gc.v1.ContractSpec.properties:type_name -> google.protobuf.Struct
-	185, // 104: blueapi.gc.v1.AggregateMetrics.summaries:type_name -> blueapi.gc.v1.AggregateMetrics.SummariesEntry
+	192, // 103: blueapi.gc.v1.ContractSpec.properties:type_name -> google.protobuf.Struct
+	186, // 104: blueapi.gc.v1.AggregateMetrics.summaries:type_name -> blueapi.gc.v1.AggregateMetrics.SummariesEntry
 	129, // 105: blueapi.gc.v1.DefaultPurchasePlan.segment:type_name -> blueapi.gc.v1.Segment
-	190, // 106: blueapi.gc.v1.DefaultPurchasePlan.createdBy:type_name -> google.protobuf.Value
-	190, // 107: blueapi.gc.v1.DefaultPurchasePlan.executionPolicy:type_name -> google.protobuf.Value
+	191, // 106: blueapi.gc.v1.DefaultPurchasePlan.createdBy:type_name -> google.protobuf.Value
+	191, // 107: blueapi.gc.v1.DefaultPurchasePlan.executionPolicy:type_name -> google.protobuf.Value
 	133, // 108: blueapi.gc.v1.DefaultPurchasePlan.includedContractSpecs:type_name -> blueapi.gc.v1.ContractSpec
-	190, // 109: blueapi.gc.v1.DefaultPurchasePlan.recommendWithinCoveredAccounts:type_name -> google.protobuf.Value
+	191, // 109: blueapi.gc.v1.DefaultPurchasePlan.recommendWithinCoveredAccounts:type_name -> google.protobuf.Value
 	136, // 110: blueapi.gc.v1.DefaultPurchasePlan.aggregateMetrics:type_name -> blueapi.gc.v1.AggregateMetrics
 	134, // 111: blueapi.gc.v1.DefaultPurchasePlan.summaries:type_name -> blueapi.gc.v1.PlanSummary
 	137, // 112: blueapi.gc.v1.ListPurchasePlansBySegmentResponse.plans:type_name -> blueapi.gc.v1.DefaultPurchasePlan
 	137, // 113: blueapi.gc.v1.GetUpdatedPurchasePlansBySegmentResponse.plans:type_name -> blueapi.gc.v1.DefaultPurchasePlan
-	190, // 114: blueapi.gc.v1.PlanHistoryEntry.data:type_name -> google.protobuf.Value
+	191, // 114: blueapi.gc.v1.PlanHistoryEntry.data:type_name -> google.protobuf.Value
 	140, // 115: blueapi.gc.v1.PlanHistoryEntry.user:type_name -> blueapi.gc.v1.PlanHistoryUser
 	46,  // 116: blueapi.gc.v1.RegisterOrgResponse.memberships:type_name -> blueapi.gc.v1.Membership
 	47,  // 117: blueapi.gc.v1.RegisterOrgResponse.primaryAddress:type_name -> blueapi.gc.v1.Address
-	191, // 118: blueapi.gc.v1.GetAwsCloudFormationTemplateResponse.template:type_name -> google.protobuf.Struct
-	186, // 119: blueapi.gc.v1.VerifyAwsOnboardingResponse.checks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
+	192, // 118: blueapi.gc.v1.GetAwsCloudFormationTemplateResponse.template:type_name -> google.protobuf.Struct
+	187, // 119: blueapi.gc.v1.VerifyAwsOnboardingResponse.checks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
 	1,   // 120: blueapi.gc.v1.GetOnboardingStatusResponse.provider:type_name -> blueapi.gc.v1.Provider
 	11,  // 121: blueapi.gc.v1.GetOnboardingStatusResponse.onboardingStatus:type_name -> blueapi.gc.v1.GetOnboardingStatusResponse.OnboardingStatus
-	186, // 122: blueapi.gc.v1.GetOnboardingStatusResponse.verificationChecks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
+	187, // 122: blueapi.gc.v1.GetOnboardingStatusResponse.verificationChecks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
 	49,  // 123: blueapi.gc.v1.GetOnboardingStatusResponse.termsAcceptance:type_name -> blueapi.gc.v1.TermsAcceptance
 	11,  // 124: blueapi.gc.v1.PayerAccountDetails.gcSetupStatus:type_name -> blueapi.gc.v1.GetOnboardingStatusResponse.OnboardingStatus
-	186, // 125: blueapi.gc.v1.PayerAccountDetails.verificationChecks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
+	187, // 125: blueapi.gc.v1.PayerAccountDetails.verificationChecks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
 	1,   // 126: blueapi.gc.v1.PayerAccountDetails.vendor:type_name -> blueapi.gc.v1.Provider
-	187, // 127: blueapi.gc.v1.ListPayerAccountsResponse.payerAccounts:type_name -> blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount
+	188, // 127: blueapi.gc.v1.ListPayerAccountsResponse.payerAccounts:type_name -> blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount
 	148, // 128: blueapi.gc.v1.ListPayerAccountsResponse.payerAccountDetails:type_name -> blueapi.gc.v1.PayerAccountDetails
-	187, // 129: blueapi.gc.v1.SetPayerAccountEnabledResponse.payerAccount:type_name -> blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount
-	187, // 130: blueapi.gc.v1.GetPayerAccountStatusResponse.payerAccount:type_name -> blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount
-	188, // 131: blueapi.gc.v1.ListBillingGroupsResponse.billingGroups:type_name -> blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup
-	188, // 132: blueapi.gc.v1.SetBillingGroupStatusResponse.billingGroup:type_name -> blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup
-	188, // 133: blueapi.gc.v1.GetBillingGroupStatusResponse.billingGroup:type_name -> blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup
+	188, // 129: blueapi.gc.v1.SetPayerAccountEnabledResponse.payerAccount:type_name -> blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount
+	188, // 130: blueapi.gc.v1.GetPayerAccountStatusResponse.payerAccount:type_name -> blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount
+	189, // 131: blueapi.gc.v1.ListBillingGroupsResponse.billingGroups:type_name -> blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup
+	189, // 132: blueapi.gc.v1.SetBillingGroupStatusResponse.billingGroup:type_name -> blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup
+	189, // 133: blueapi.gc.v1.GetBillingGroupStatusResponse.billingGroup:type_name -> blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup
 	49,  // 134: blueapi.gc.v1.GetBillingGroupStatusResponse.termsAcceptance:type_name -> blueapi.gc.v1.TermsAcceptance
-	155, // 135: blueapi.gc.v1.GetBillingGroupPurchaseNotificationResponse.setting:type_name -> blueapi.gc.v1.BillingGroupPurchaseNotification
-	157, // 136: blueapi.gc.v1.GetBillingGroupPurchaseNotificationResponse.availableChannels:type_name -> blueapi.gc.v1.NotificationChannelSummary
-	49,  // 137: blueapi.gc.v1.AcceptBillingGroupTermsResponse.termsAcceptance:type_name -> blueapi.gc.v1.TermsAcceptance
-	137, // 138: blueapi.gc.v1.ListDraftPurchasePlansResponse.plans:type_name -> blueapi.gc.v1.DefaultPurchasePlan
-	137, // 139: blueapi.gc.v1.GetPurchasePlansDetailsResponse.plan:type_name -> blueapi.gc.v1.DefaultPurchasePlan
-	91,  // 140: blueapi.gc.v1.GetPurchasePlansDetailsResponse.lineItems:type_name -> blueapi.gc.v1.CommitmentPlanLineItem
-	92,  // 141: blueapi.gc.v1.GetPurchasePlansDetailsResponse.resourceMatches:type_name -> blueapi.gc.v1.CommitmentPlanResourceMatch
-	141, // 142: blueapi.gc.v1.GetPurchasePlansDetailsResponse.history:type_name -> blueapi.gc.v1.PlanHistoryEntry
-	141, // 143: blueapi.gc.v1.GetPurchasePlanHistoryResponse.history:type_name -> blueapi.gc.v1.PlanHistoryEntry
-	137, // 144: blueapi.gc.v1.CreateCustomCommitmentPlanResponse.plans:type_name -> blueapi.gc.v1.DefaultPurchasePlan
-	190, // 145: blueapi.gc.v1.AzureArcheraOrgFeatureStatus.detail:type_name -> google.protobuf.Value
-	190, // 146: blueapi.gc.v1.AzureArcheraOrg.awsMarketplaceOfferLink:type_name -> google.protobuf.Value
-	190, // 147: blueapi.gc.v1.AzureArcheraOrg.azureMarketplaceOfferLink:type_name -> google.protobuf.Value
-	190, // 148: blueapi.gc.v1.AzureArcheraOrg.channelPartnership:type_name -> google.protobuf.Value
-	190, // 149: blueapi.gc.v1.AzureArcheraOrg.contractEnd:type_name -> google.protobuf.Value
-	190, // 150: blueapi.gc.v1.AzureArcheraOrg.currency:type_name -> google.protobuf.Value
-	190, // 151: blueapi.gc.v1.AzureArcheraOrg.discountInfo:type_name -> google.protobuf.Value
-	190, // 152: blueapi.gc.v1.AzureArcheraOrg.effectiveDate:type_name -> google.protobuf.Value
-	170, // 153: blueapi.gc.v1.AzureArcheraOrg.featureStatuses:type_name -> blueapi.gc.v1.AzureArcheraOrgFeatureStatus
-	190, // 154: blueapi.gc.v1.AzureArcheraOrg.frugalMode:type_name -> google.protobuf.Value
-	190, // 155: blueapi.gc.v1.AzureArcheraOrg.gcpMarketplaceOfferLink:type_name -> google.protobuf.Value
-	171, // 156: blueapi.gc.v1.AzureArcheraOrg.leaseBudget:type_name -> blueapi.gc.v1.AzureArcheraOrgLeaseBudget
-	190, // 157: blueapi.gc.v1.AzureArcheraOrg.partnerId:type_name -> google.protobuf.Value
-	190, // 158: blueapi.gc.v1.AzureArcheraOrg.primaryAddress:type_name -> google.protobuf.Value
-	190, // 159: blueapi.gc.v1.AzureArcheraOrg.promotionCode:type_name -> google.protobuf.Value
-	189, // 160: blueapi.gc.v1.AzureArcheraOrg.providerRootSegmentIds:type_name -> blueapi.gc.v1.AzureArcheraOrg.ProviderRootSegmentIdsEntry
-	173, // 161: blueapi.gc.v1.AzureOnboardingState.createdBy:type_name -> blueapi.gc.v1.AzureOnboardingCreatedBy
-	190, // 162: blueapi.gc.v1.AzureOnboardingState.integration:type_name -> google.protobuf.Value
-	190, // 163: blueapi.gc.v1.AzureOnboardingState.appAuthValidated:type_name -> google.protobuf.Value
-	190, // 164: blueapi.gc.v1.AzureOnboardingState.appAuthorized:type_name -> google.protobuf.Value
-	190, // 165: blueapi.gc.v1.AzureOnboardingState.createResources:type_name -> google.protobuf.Value
-	190, // 166: blueapi.gc.v1.AzureOnboardingState.marketplaceCompleted:type_name -> google.protobuf.Value
-	190, // 167: blueapi.gc.v1.AzureOnboardingState.permissionLevel:type_name -> google.protobuf.Value
-	190, // 168: blueapi.gc.v1.AzureOnboardingState.resourceGroupRegion:type_name -> google.protobuf.Value
-	190, // 169: blueapi.gc.v1.AzureOnboardingState.storageAccountRegion:type_name -> google.protobuf.Value
-	190, // 170: blueapi.gc.v1.AzureOnboardingState.resourceGroupTags:type_name -> google.protobuf.Value
-	190, // 171: blueapi.gc.v1.AzureOnboardingState.storageAccountTags:type_name -> google.protobuf.Value
-	172, // 172: blueapi.gc.v1.AzureOnboardingState.org:type_name -> blueapi.gc.v1.AzureArcheraOrg
-	174, // 173: blueapi.gc.v1.StartAzureOnboardingResponse.state:type_name -> blueapi.gc.v1.AzureOnboardingState
-	177, // 174: blueapi.gc.v1.ListAzureOnboardingAccountsResponse.accounts:type_name -> blueapi.gc.v1.AzureAccount
-	173, // 175: blueapi.gc.v1.AzureIntegrationOnboarding.createdBy:type_name -> blueapi.gc.v1.AzureOnboardingCreatedBy
-	179, // 176: blueapi.gc.v1.AzureIntegration.featureStatuses:type_name -> blueapi.gc.v1.AzureIntegrationFeatureStatus
-	180, // 177: blueapi.gc.v1.AzureIntegration.onboardings:type_name -> blueapi.gc.v1.AzureIntegrationOnboarding
-	191, // 178: blueapi.gc.v1.AzureIntegration.config:type_name -> google.protobuf.Struct
-	181, // 179: blueapi.gc.v1.ListAzureIntegrationsResponse.integrations:type_name -> blueapi.gc.v1.AzureIntegration
-	135, // 180: blueapi.gc.v1.AggregateMetrics.SummariesEntry.value:type_name -> blueapi.gc.v1.ServiceSummary
-	10,  // 181: blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck.status:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck.AwsOnboardingFeatureStatus
-	12,  // 182: blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount.status:type_name -> blueapi.gc.v1.ListPayerAccountsResponse.PayerAccountStatus
-	11,  // 183: blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount.onboardingStatus:type_name -> blueapi.gc.v1.GetOnboardingStatusResponse.OnboardingStatus
-	186, // 184: blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount.verificationChecks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
-	13,  // 185: blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup.status:type_name -> blueapi.gc.v1.ListBillingGroupsResponse.BillingGroupStatus
-	11,  // 186: blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup.onboardingStatus:type_name -> blueapi.gc.v1.GetOnboardingStatusResponse.OnboardingStatus
-	186, // 187: blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup.verificationChecks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
-	24,  // 188: blueapi.gc.v1.GuaranteedCommitments.ListOrgs:input_type -> blueapi.gc.v1.ListOrgsRequest
-	25,  // 189: blueapi.gc.v1.GuaranteedCommitments.CommitmentsPlanApply:input_type -> blueapi.gc.v1.CommitmentPlanApplyRequest
-	26,  // 190: blueapi.gc.v1.GuaranteedCommitments.ListCommitments:input_type -> blueapi.gc.v1.ListCommitmentsRequest
-	27,  // 191: blueapi.gc.v1.GuaranteedCommitments.GetCommitmentsChart:input_type -> blueapi.gc.v1.GetCommitmentsChartRequest
-	28,  // 192: blueapi.gc.v1.GuaranteedCommitments.GetCommitmentsUtilization:input_type -> blueapi.gc.v1.GetCommitmentsUtilizationRequest
-	29,  // 193: blueapi.gc.v1.GuaranteedCommitments.ReadCommitmentReports:input_type -> blueapi.gc.v1.ReadCommitmentReportsRequest
-	30,  // 194: blueapi.gc.v1.GuaranteedCommitments.ReadCommitmentReportAccounts:input_type -> blueapi.gc.v1.ReadCommitmentReportAccountsRequest
-	31,  // 195: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupRegistration:input_type -> blueapi.gc.v1.GetBillingGroupRegistrationRequest
-	32,  // 196: blueapi.gc.v1.GuaranteedCommitments.GetPerformanceSummary:input_type -> blueapi.gc.v1.GetPerformanceSummaryRequest
-	33,  // 197: blueapi.gc.v1.GuaranteedCommitments.GetSavingsOpportunities:input_type -> blueapi.gc.v1.GetSavingsOpportunitiesRequest
-	34,  // 198: blueapi.gc.v1.GuaranteedCommitments.ListExpiringCommitments:input_type -> blueapi.gc.v1.ListExpiringCommitmentsRequest
-	35,  // 199: blueapi.gc.v1.GuaranteedCommitments.GetSimulatorInputs:input_type -> blueapi.gc.v1.GetSimulatorInputsRequest
-	36,  // 200: blueapi.gc.v1.GuaranteedCommitments.CalculateProjectedRevenue:input_type -> blueapi.gc.v1.CalculateProjectedRevenueRequest
-	37,  // 201: blueapi.gc.v1.GuaranteedCommitments.GetMetrics:input_type -> blueapi.gc.v1.GetMetricsRequest
-	38,  // 202: blueapi.gc.v1.GuaranteedCommitments.ListResources:input_type -> blueapi.gc.v1.ListResourcesRequest
-	39,  // 203: blueapi.gc.v1.GuaranteedCommitments.GetResourceDailyUsage:input_type -> blueapi.gc.v1.GetResourceDailyUsageRequest
-	40,  // 204: blueapi.gc.v1.GuaranteedCommitments.ListReservableResources:input_type -> blueapi.gc.v1.ListReservableResourcesRequest
-	41,  // 205: blueapi.gc.v1.GuaranteedCommitments.ListPurchasePlansBySegment:input_type -> blueapi.gc.v1.ListPurchasePlansBySegmentRequest
-	44,  // 206: blueapi.gc.v1.GuaranteedCommitments.GetUpdatedPurchasePlansBySegment:input_type -> blueapi.gc.v1.GetUpdatedPurchasePlansBySegmentRequest
-	42,  // 207: blueapi.gc.v1.GuaranteedCommitments.GetPurchasePlansDetails:input_type -> blueapi.gc.v1.GetPurchasePlansDetailsRequest
-	43,  // 208: blueapi.gc.v1.GuaranteedCommitments.GetPurchasePlanHistory:input_type -> blueapi.gc.v1.GetPurchasePlanHistoryRequest
-	69,  // 209: blueapi.gc.v1.GuaranteedCommitments.SaveCommitmentsPlanAsDraft:input_type -> blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest
-	70,  // 210: blueapi.gc.v1.GuaranteedCommitments.ListDraftPurchasePlans:input_type -> blueapi.gc.v1.ListDraftPurchasePlansRequest
-	71,  // 211: blueapi.gc.v1.GuaranteedCommitments.DeleteDraftPurchasePlan:input_type -> blueapi.gc.v1.DeleteDraftPurchasePlanRequest
-	72,  // 212: blueapi.gc.v1.GuaranteedCommitments.GetAvailableCommitmentTypes:input_type -> blueapi.gc.v1.GetAvailableCommitmentTypesRequest
-	73,  // 213: blueapi.gc.v1.GuaranteedCommitments.CreateCustomCommitmentPlan:input_type -> blueapi.gc.v1.CreateCustomCommitmentPlanRequest
-	50,  // 214: blueapi.gc.v1.GuaranteedCommitments.RegisterOrg:input_type -> blueapi.gc.v1.RegisterOrgRequest
-	51,  // 215: blueapi.gc.v1.GuaranteedCommitments.StartAwsOnboarding:input_type -> blueapi.gc.v1.StartAwsOnboardingRequest
-	52,  // 216: blueapi.gc.v1.GuaranteedCommitments.GetAwsCloudFormationTemplate:input_type -> blueapi.gc.v1.GetAwsCloudFormationTemplateRequest
-	53,  // 217: blueapi.gc.v1.GuaranteedCommitments.GetAwsLaunchStackUrl:input_type -> blueapi.gc.v1.GetAwsLaunchStackUrlRequest
-	54,  // 218: blueapi.gc.v1.GuaranteedCommitments.VerifyAwsOnboarding:input_type -> blueapi.gc.v1.VerifyAwsOnboardingRequest
-	55,  // 219: blueapi.gc.v1.GuaranteedCommitments.GetOnboardingStatus:input_type -> blueapi.gc.v1.GetOnboardingStatusRequest
-	56,  // 220: blueapi.gc.v1.GuaranteedCommitments.ListPayerAccounts:input_type -> blueapi.gc.v1.ListPayerAccountsRequest
-	57,  // 221: blueapi.gc.v1.GuaranteedCommitments.SetPayerAccountEnabled:input_type -> blueapi.gc.v1.SetPayerAccountEnabledRequest
-	58,  // 222: blueapi.gc.v1.GuaranteedCommitments.GetPayerAccountStatus:input_type -> blueapi.gc.v1.GetPayerAccountStatusRequest
-	59,  // 223: blueapi.gc.v1.GuaranteedCommitments.ListBillingGroups:input_type -> blueapi.gc.v1.ListBillingGroupsRequest
-	60,  // 224: blueapi.gc.v1.GuaranteedCommitments.SetBillingGroupStatus:input_type -> blueapi.gc.v1.SetBillingGroupStatusRequest
-	61,  // 225: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupStatus:input_type -> blueapi.gc.v1.GetBillingGroupStatusRequest
-	62,  // 226: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupPurchaseNotification:input_type -> blueapi.gc.v1.GetBillingGroupPurchaseNotificationRequest
-	63,  // 227: blueapi.gc.v1.GuaranteedCommitments.UpdateBillingGroupPurchaseNotification:input_type -> blueapi.gc.v1.UpdateBillingGroupPurchaseNotificationRequest
-	64,  // 228: blueapi.gc.v1.GuaranteedCommitments.GetWavePurchaseNotification:input_type -> blueapi.gc.v1.GetWavePurchaseNotificationRequest
-	65,  // 229: blueapi.gc.v1.GuaranteedCommitments.UpdateWavePurchaseNotification:input_type -> blueapi.gc.v1.UpdateWavePurchaseNotificationRequest
-	66,  // 230: blueapi.gc.v1.GuaranteedCommitments.ValidateBillingGroup:input_type -> blueapi.gc.v1.ValidateBillingGroupRequest
-	67,  // 231: blueapi.gc.v1.GuaranteedCommitments.GetAwsPrivateOffer:input_type -> blueapi.gc.v1.GetAwsPrivateOfferRequest
-	68,  // 232: blueapi.gc.v1.GuaranteedCommitments.AcceptBillingGroupTerms:input_type -> blueapi.gc.v1.AcceptBillingGroupTermsRequest
-	74,  // 233: blueapi.gc.v1.GuaranteedCommitments.GetGuaranteedCommitmentTemplateUrl:input_type -> blueapi.gc.v1.GetGuaranteedCommitmentTemplateUrlRequest
-	75,  // 234: blueapi.gc.v1.GuaranteedCommitments.CreateGuaranteedCommitmentAccess:input_type -> blueapi.gc.v1.CreateGuaranteedCommitmentAccessRequest
-	76,  // 235: blueapi.gc.v1.GuaranteedCommitments.StartAzureOnboarding:input_type -> blueapi.gc.v1.StartAzureOnboardingRequest
-	77,  // 236: blueapi.gc.v1.GuaranteedCommitments.UpdateAzureOnboarding:input_type -> blueapi.gc.v1.UpdateAzureOnboardingRequest
-	78,  // 237: blueapi.gc.v1.GuaranteedCommitments.GetAzureOnboardingAuthUrl:input_type -> blueapi.gc.v1.GetAzureOnboardingAuthUrlRequest
-	79,  // 238: blueapi.gc.v1.GuaranteedCommitments.ValidateAzureAppInstall:input_type -> blueapi.gc.v1.ValidateAzureAppInstallRequest
-	80,  // 239: blueapi.gc.v1.GuaranteedCommitments.ListAzureOnboardingAccounts:input_type -> blueapi.gc.v1.ListAzureOnboardingAccountsRequest
-	81,  // 240: blueapi.gc.v1.GuaranteedCommitments.CreateAzureIntegration:input_type -> blueapi.gc.v1.CreateAzureIntegrationRequest
-	82,  // 241: blueapi.gc.v1.GuaranteedCommitments.ListAzureIntegrations:input_type -> blueapi.gc.v1.ListAzureIntegrationsRequest
-	18,  // 242: blueapi.gc.v1.GuaranteedCommitments.ConfigureAzureEaOnboarding:input_type -> blueapi.gc.v1.ConfigureAzureEaOnboardingRequest
-	83,  // 243: blueapi.gc.v1.GuaranteedCommitments.DeleteAzureIntegration:input_type -> blueapi.gc.v1.DeleteAzureIntegrationRequest
-	21,  // 244: blueapi.gc.v1.GuaranteedCommitments.GetTermsConsentStatus:input_type -> blueapi.gc.v1.GetTermsConsentStatusRequest
-	22,  // 245: blueapi.gc.v1.GuaranteedCommitments.GetTermsDocument:input_type -> blueapi.gc.v1.GetTermsDocumentRequest
-	23,  // 246: blueapi.gc.v1.GuaranteedCommitments.AcceptTerms:input_type -> blueapi.gc.v1.AcceptTermsRequest
-	16,  // 247: blueapi.gc.v1.GuaranteedCommitments.ConfigureGCPOnboarding:input_type -> blueapi.gc.v1.ConfigureGCPOnboardingRequest
-	14,  // 248: blueapi.gc.v1.GuaranteedCommitments.GetGCPDeploymentScript:input_type -> blueapi.gc.v1.GetGCPDeploymentScriptRequest
-	89,  // 249: blueapi.gc.v1.GuaranteedCommitments.ListOrgs:output_type -> blueapi.gc.v1.Org
-	90,  // 250: blueapi.gc.v1.GuaranteedCommitments.CommitmentsPlanApply:output_type -> blueapi.gc.v1.CommitmentPlanDetails
-	96,  // 251: blueapi.gc.v1.GuaranteedCommitments.ListCommitments:output_type -> blueapi.gc.v1.ListCommitmentsResponse
-	98,  // 252: blueapi.gc.v1.GuaranteedCommitments.GetCommitmentsChart:output_type -> blueapi.gc.v1.CommitmentsChartResponse
-	100, // 253: blueapi.gc.v1.GuaranteedCommitments.GetCommitmentsUtilization:output_type -> blueapi.gc.v1.CommitmentsUtilizationResponse
-	101, // 254: blueapi.gc.v1.GuaranteedCommitments.ReadCommitmentReports:output_type -> blueapi.gc.v1.CommitmentReport
-	102, // 255: blueapi.gc.v1.GuaranteedCommitments.ReadCommitmentReportAccounts:output_type -> blueapi.gc.v1.CommitmentReportAccount
-	104, // 256: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupRegistration:output_type -> blueapi.gc.v1.BillingGroupRegistration
-	108, // 257: blueapi.gc.v1.GuaranteedCommitments.GetPerformanceSummary:output_type -> blueapi.gc.v1.PerformanceSummary
-	109, // 258: blueapi.gc.v1.GuaranteedCommitments.GetSavingsOpportunities:output_type -> blueapi.gc.v1.SavingsOpportunities
-	112, // 259: blueapi.gc.v1.GuaranteedCommitments.ListExpiringCommitments:output_type -> blueapi.gc.v1.ListExpiringCommitmentsResponse
-	117, // 260: blueapi.gc.v1.GuaranteedCommitments.GetSimulatorInputs:output_type -> blueapi.gc.v1.GetSimulatorInputsResponse
-	121, // 261: blueapi.gc.v1.GuaranteedCommitments.CalculateProjectedRevenue:output_type -> blueapi.gc.v1.CalculateProjectedRevenueResponse
-	122, // 262: blueapi.gc.v1.GuaranteedCommitments.GetMetrics:output_type -> blueapi.gc.v1.MetricsResponse
-	124, // 263: blueapi.gc.v1.GuaranteedCommitments.ListResources:output_type -> blueapi.gc.v1.ListResourcesResponse
-	126, // 264: blueapi.gc.v1.GuaranteedCommitments.GetResourceDailyUsage:output_type -> blueapi.gc.v1.GetResourceDailyUsageResponse
-	128, // 265: blueapi.gc.v1.GuaranteedCommitments.ListReservableResources:output_type -> blueapi.gc.v1.ListReservableResourcesResponse
-	138, // 266: blueapi.gc.v1.GuaranteedCommitments.ListPurchasePlansBySegment:output_type -> blueapi.gc.v1.ListPurchasePlansBySegmentResponse
-	139, // 267: blueapi.gc.v1.GuaranteedCommitments.GetUpdatedPurchasePlansBySegment:output_type -> blueapi.gc.v1.GetUpdatedPurchasePlansBySegmentResponse
-	167, // 268: blueapi.gc.v1.GuaranteedCommitments.GetPurchasePlansDetails:output_type -> blueapi.gc.v1.GetPurchasePlansDetailsResponse
-	168, // 269: blueapi.gc.v1.GuaranteedCommitments.GetPurchasePlanHistory:output_type -> blueapi.gc.v1.GetPurchasePlanHistoryResponse
-	137, // 270: blueapi.gc.v1.GuaranteedCommitments.SaveCommitmentsPlanAsDraft:output_type -> blueapi.gc.v1.DefaultPurchasePlan
-	162, // 271: blueapi.gc.v1.GuaranteedCommitments.ListDraftPurchasePlans:output_type -> blueapi.gc.v1.ListDraftPurchasePlansResponse
-	163, // 272: blueapi.gc.v1.GuaranteedCommitments.DeleteDraftPurchasePlan:output_type -> blueapi.gc.v1.DeleteDraftPurchasePlanResponse
-	164, // 273: blueapi.gc.v1.GuaranteedCommitments.GetAvailableCommitmentTypes:output_type -> blueapi.gc.v1.GetAvailableCommitmentTypesResponse
-	169, // 274: blueapi.gc.v1.GuaranteedCommitments.CreateCustomCommitmentPlan:output_type -> blueapi.gc.v1.CreateCustomCommitmentPlanResponse
-	142, // 275: blueapi.gc.v1.GuaranteedCommitments.RegisterOrg:output_type -> blueapi.gc.v1.RegisterOrgResponse
-	143, // 276: blueapi.gc.v1.GuaranteedCommitments.StartAwsOnboarding:output_type -> blueapi.gc.v1.StartAwsOnboardingResponse
-	144, // 277: blueapi.gc.v1.GuaranteedCommitments.GetAwsCloudFormationTemplate:output_type -> blueapi.gc.v1.GetAwsCloudFormationTemplateResponse
-	145, // 278: blueapi.gc.v1.GuaranteedCommitments.GetAwsLaunchStackUrl:output_type -> blueapi.gc.v1.GetAwsLaunchStackUrlResponse
-	146, // 279: blueapi.gc.v1.GuaranteedCommitments.VerifyAwsOnboarding:output_type -> blueapi.gc.v1.VerifyAwsOnboardingResponse
-	147, // 280: blueapi.gc.v1.GuaranteedCommitments.GetOnboardingStatus:output_type -> blueapi.gc.v1.GetOnboardingStatusResponse
-	149, // 281: blueapi.gc.v1.GuaranteedCommitments.ListPayerAccounts:output_type -> blueapi.gc.v1.ListPayerAccountsResponse
-	150, // 282: blueapi.gc.v1.GuaranteedCommitments.SetPayerAccountEnabled:output_type -> blueapi.gc.v1.SetPayerAccountEnabledResponse
-	151, // 283: blueapi.gc.v1.GuaranteedCommitments.GetPayerAccountStatus:output_type -> blueapi.gc.v1.GetPayerAccountStatusResponse
-	152, // 284: blueapi.gc.v1.GuaranteedCommitments.ListBillingGroups:output_type -> blueapi.gc.v1.ListBillingGroupsResponse
-	153, // 285: blueapi.gc.v1.GuaranteedCommitments.SetBillingGroupStatus:output_type -> blueapi.gc.v1.SetBillingGroupStatusResponse
-	154, // 286: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupStatus:output_type -> blueapi.gc.v1.GetBillingGroupStatusResponse
-	158, // 287: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupPurchaseNotification:output_type -> blueapi.gc.v1.GetBillingGroupPurchaseNotificationResponse
-	155, // 288: blueapi.gc.v1.GuaranteedCommitments.UpdateBillingGroupPurchaseNotification:output_type -> blueapi.gc.v1.BillingGroupPurchaseNotification
-	156, // 289: blueapi.gc.v1.GuaranteedCommitments.GetWavePurchaseNotification:output_type -> blueapi.gc.v1.WavePurchaseNotification
-	156, // 290: blueapi.gc.v1.GuaranteedCommitments.UpdateWavePurchaseNotification:output_type -> blueapi.gc.v1.WavePurchaseNotification
-	159, // 291: blueapi.gc.v1.GuaranteedCommitments.ValidateBillingGroup:output_type -> blueapi.gc.v1.ValidateBillingGroupResponse
-	160, // 292: blueapi.gc.v1.GuaranteedCommitments.GetAwsPrivateOffer:output_type -> blueapi.gc.v1.GetAwsPrivateOfferResponse
-	161, // 293: blueapi.gc.v1.GuaranteedCommitments.AcceptBillingGroupTerms:output_type -> blueapi.gc.v1.AcceptBillingGroupTermsResponse
-	165, // 294: blueapi.gc.v1.GuaranteedCommitments.GetGuaranteedCommitmentTemplateUrl:output_type -> blueapi.gc.v1.GetGuaranteedCommitmentTemplateUrlResponse
-	166, // 295: blueapi.gc.v1.GuaranteedCommitments.CreateGuaranteedCommitmentAccess:output_type -> blueapi.gc.v1.CreateGuaranteedCommitmentAccessResponse
-	175, // 296: blueapi.gc.v1.GuaranteedCommitments.StartAzureOnboarding:output_type -> blueapi.gc.v1.StartAzureOnboardingResponse
-	174, // 297: blueapi.gc.v1.GuaranteedCommitments.UpdateAzureOnboarding:output_type -> blueapi.gc.v1.AzureOnboardingState
-	176, // 298: blueapi.gc.v1.GuaranteedCommitments.GetAzureOnboardingAuthUrl:output_type -> blueapi.gc.v1.GetAzureOnboardingAuthUrlResponse
-	174, // 299: blueapi.gc.v1.GuaranteedCommitments.ValidateAzureAppInstall:output_type -> blueapi.gc.v1.AzureOnboardingState
-	178, // 300: blueapi.gc.v1.GuaranteedCommitments.ListAzureOnboardingAccounts:output_type -> blueapi.gc.v1.ListAzureOnboardingAccountsResponse
-	182, // 301: blueapi.gc.v1.GuaranteedCommitments.CreateAzureIntegration:output_type -> blueapi.gc.v1.CreateAzureIntegrationResponse
-	183, // 302: blueapi.gc.v1.GuaranteedCommitments.ListAzureIntegrations:output_type -> blueapi.gc.v1.ListAzureIntegrationsResponse
-	19,  // 303: blueapi.gc.v1.GuaranteedCommitments.ConfigureAzureEaOnboarding:output_type -> blueapi.gc.v1.ConfigureAzureEaOnboardingResponse
-	184, // 304: blueapi.gc.v1.GuaranteedCommitments.DeleteAzureIntegration:output_type -> blueapi.gc.v1.DeleteAzureIntegrationResponse
-	85,  // 305: blueapi.gc.v1.GuaranteedCommitments.GetTermsConsentStatus:output_type -> blueapi.gc.v1.GetTermsConsentStatusResponse
-	86,  // 306: blueapi.gc.v1.GuaranteedCommitments.GetTermsDocument:output_type -> blueapi.gc.v1.GetTermsDocumentResponse
-	88,  // 307: blueapi.gc.v1.GuaranteedCommitments.AcceptTerms:output_type -> blueapi.gc.v1.AcceptTermsResponse
-	17,  // 308: blueapi.gc.v1.GuaranteedCommitments.ConfigureGCPOnboarding:output_type -> blueapi.gc.v1.ConfigureGCPOnboardingResponse
-	15,  // 309: blueapi.gc.v1.GuaranteedCommitments.GetGCPDeploymentScript:output_type -> blueapi.gc.v1.GetGCPDeploymentScriptResponse
-	249, // [249:310] is the sub-list for method output_type
-	188, // [188:249] is the sub-list for method input_type
-	188, // [188:188] is the sub-list for extension type_name
-	188, // [188:188] is the sub-list for extension extendee
-	0,   // [0:188] is the sub-list for field type_name
+	157, // 135: blueapi.gc.v1.WavePurchaseNotification.channels:type_name -> blueapi.gc.v1.WavePurchaseNotificationChannel
+	155, // 136: blueapi.gc.v1.GetBillingGroupPurchaseNotificationResponse.setting:type_name -> blueapi.gc.v1.BillingGroupPurchaseNotification
+	158, // 137: blueapi.gc.v1.GetBillingGroupPurchaseNotificationResponse.availableChannels:type_name -> blueapi.gc.v1.NotificationChannelSummary
+	49,  // 138: blueapi.gc.v1.AcceptBillingGroupTermsResponse.termsAcceptance:type_name -> blueapi.gc.v1.TermsAcceptance
+	137, // 139: blueapi.gc.v1.ListDraftPurchasePlansResponse.plans:type_name -> blueapi.gc.v1.DefaultPurchasePlan
+	137, // 140: blueapi.gc.v1.GetPurchasePlansDetailsResponse.plan:type_name -> blueapi.gc.v1.DefaultPurchasePlan
+	91,  // 141: blueapi.gc.v1.GetPurchasePlansDetailsResponse.lineItems:type_name -> blueapi.gc.v1.CommitmentPlanLineItem
+	92,  // 142: blueapi.gc.v1.GetPurchasePlansDetailsResponse.resourceMatches:type_name -> blueapi.gc.v1.CommitmentPlanResourceMatch
+	141, // 143: blueapi.gc.v1.GetPurchasePlansDetailsResponse.history:type_name -> blueapi.gc.v1.PlanHistoryEntry
+	141, // 144: blueapi.gc.v1.GetPurchasePlanHistoryResponse.history:type_name -> blueapi.gc.v1.PlanHistoryEntry
+	137, // 145: blueapi.gc.v1.CreateCustomCommitmentPlanResponse.plans:type_name -> blueapi.gc.v1.DefaultPurchasePlan
+	191, // 146: blueapi.gc.v1.AzureArcheraOrgFeatureStatus.detail:type_name -> google.protobuf.Value
+	191, // 147: blueapi.gc.v1.AzureArcheraOrg.awsMarketplaceOfferLink:type_name -> google.protobuf.Value
+	191, // 148: blueapi.gc.v1.AzureArcheraOrg.azureMarketplaceOfferLink:type_name -> google.protobuf.Value
+	191, // 149: blueapi.gc.v1.AzureArcheraOrg.channelPartnership:type_name -> google.protobuf.Value
+	191, // 150: blueapi.gc.v1.AzureArcheraOrg.contractEnd:type_name -> google.protobuf.Value
+	191, // 151: blueapi.gc.v1.AzureArcheraOrg.currency:type_name -> google.protobuf.Value
+	191, // 152: blueapi.gc.v1.AzureArcheraOrg.discountInfo:type_name -> google.protobuf.Value
+	191, // 153: blueapi.gc.v1.AzureArcheraOrg.effectiveDate:type_name -> google.protobuf.Value
+	171, // 154: blueapi.gc.v1.AzureArcheraOrg.featureStatuses:type_name -> blueapi.gc.v1.AzureArcheraOrgFeatureStatus
+	191, // 155: blueapi.gc.v1.AzureArcheraOrg.frugalMode:type_name -> google.protobuf.Value
+	191, // 156: blueapi.gc.v1.AzureArcheraOrg.gcpMarketplaceOfferLink:type_name -> google.protobuf.Value
+	172, // 157: blueapi.gc.v1.AzureArcheraOrg.leaseBudget:type_name -> blueapi.gc.v1.AzureArcheraOrgLeaseBudget
+	191, // 158: blueapi.gc.v1.AzureArcheraOrg.partnerId:type_name -> google.protobuf.Value
+	191, // 159: blueapi.gc.v1.AzureArcheraOrg.primaryAddress:type_name -> google.protobuf.Value
+	191, // 160: blueapi.gc.v1.AzureArcheraOrg.promotionCode:type_name -> google.protobuf.Value
+	190, // 161: blueapi.gc.v1.AzureArcheraOrg.providerRootSegmentIds:type_name -> blueapi.gc.v1.AzureArcheraOrg.ProviderRootSegmentIdsEntry
+	174, // 162: blueapi.gc.v1.AzureOnboardingState.createdBy:type_name -> blueapi.gc.v1.AzureOnboardingCreatedBy
+	191, // 163: blueapi.gc.v1.AzureOnboardingState.integration:type_name -> google.protobuf.Value
+	191, // 164: blueapi.gc.v1.AzureOnboardingState.appAuthValidated:type_name -> google.protobuf.Value
+	191, // 165: blueapi.gc.v1.AzureOnboardingState.appAuthorized:type_name -> google.protobuf.Value
+	191, // 166: blueapi.gc.v1.AzureOnboardingState.createResources:type_name -> google.protobuf.Value
+	191, // 167: blueapi.gc.v1.AzureOnboardingState.marketplaceCompleted:type_name -> google.protobuf.Value
+	191, // 168: blueapi.gc.v1.AzureOnboardingState.permissionLevel:type_name -> google.protobuf.Value
+	191, // 169: blueapi.gc.v1.AzureOnboardingState.resourceGroupRegion:type_name -> google.protobuf.Value
+	191, // 170: blueapi.gc.v1.AzureOnboardingState.storageAccountRegion:type_name -> google.protobuf.Value
+	191, // 171: blueapi.gc.v1.AzureOnboardingState.resourceGroupTags:type_name -> google.protobuf.Value
+	191, // 172: blueapi.gc.v1.AzureOnboardingState.storageAccountTags:type_name -> google.protobuf.Value
+	173, // 173: blueapi.gc.v1.AzureOnboardingState.org:type_name -> blueapi.gc.v1.AzureArcheraOrg
+	175, // 174: blueapi.gc.v1.StartAzureOnboardingResponse.state:type_name -> blueapi.gc.v1.AzureOnboardingState
+	178, // 175: blueapi.gc.v1.ListAzureOnboardingAccountsResponse.accounts:type_name -> blueapi.gc.v1.AzureAccount
+	174, // 176: blueapi.gc.v1.AzureIntegrationOnboarding.createdBy:type_name -> blueapi.gc.v1.AzureOnboardingCreatedBy
+	180, // 177: blueapi.gc.v1.AzureIntegration.featureStatuses:type_name -> blueapi.gc.v1.AzureIntegrationFeatureStatus
+	181, // 178: blueapi.gc.v1.AzureIntegration.onboardings:type_name -> blueapi.gc.v1.AzureIntegrationOnboarding
+	192, // 179: blueapi.gc.v1.AzureIntegration.config:type_name -> google.protobuf.Struct
+	182, // 180: blueapi.gc.v1.ListAzureIntegrationsResponse.integrations:type_name -> blueapi.gc.v1.AzureIntegration
+	135, // 181: blueapi.gc.v1.AggregateMetrics.SummariesEntry.value:type_name -> blueapi.gc.v1.ServiceSummary
+	10,  // 182: blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck.status:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck.AwsOnboardingFeatureStatus
+	12,  // 183: blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount.status:type_name -> blueapi.gc.v1.ListPayerAccountsResponse.PayerAccountStatus
+	11,  // 184: blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount.onboardingStatus:type_name -> blueapi.gc.v1.GetOnboardingStatusResponse.OnboardingStatus
+	187, // 185: blueapi.gc.v1.ListPayerAccountsResponse.PayerAccount.verificationChecks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
+	13,  // 186: blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup.status:type_name -> blueapi.gc.v1.ListBillingGroupsResponse.BillingGroupStatus
+	11,  // 187: blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup.onboardingStatus:type_name -> blueapi.gc.v1.GetOnboardingStatusResponse.OnboardingStatus
+	187, // 188: blueapi.gc.v1.ListBillingGroupsResponse.BillingGroup.verificationChecks:type_name -> blueapi.gc.v1.VerifyAwsOnboardingResponse.AwsOnboardingFeatureCheck
+	24,  // 189: blueapi.gc.v1.GuaranteedCommitments.ListOrgs:input_type -> blueapi.gc.v1.ListOrgsRequest
+	25,  // 190: blueapi.gc.v1.GuaranteedCommitments.CommitmentsPlanApply:input_type -> blueapi.gc.v1.CommitmentPlanApplyRequest
+	26,  // 191: blueapi.gc.v1.GuaranteedCommitments.ListCommitments:input_type -> blueapi.gc.v1.ListCommitmentsRequest
+	27,  // 192: blueapi.gc.v1.GuaranteedCommitments.GetCommitmentsChart:input_type -> blueapi.gc.v1.GetCommitmentsChartRequest
+	28,  // 193: blueapi.gc.v1.GuaranteedCommitments.GetCommitmentsUtilization:input_type -> blueapi.gc.v1.GetCommitmentsUtilizationRequest
+	29,  // 194: blueapi.gc.v1.GuaranteedCommitments.ReadCommitmentReports:input_type -> blueapi.gc.v1.ReadCommitmentReportsRequest
+	30,  // 195: blueapi.gc.v1.GuaranteedCommitments.ReadCommitmentReportAccounts:input_type -> blueapi.gc.v1.ReadCommitmentReportAccountsRequest
+	31,  // 196: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupRegistration:input_type -> blueapi.gc.v1.GetBillingGroupRegistrationRequest
+	32,  // 197: blueapi.gc.v1.GuaranteedCommitments.GetPerformanceSummary:input_type -> blueapi.gc.v1.GetPerformanceSummaryRequest
+	33,  // 198: blueapi.gc.v1.GuaranteedCommitments.GetSavingsOpportunities:input_type -> blueapi.gc.v1.GetSavingsOpportunitiesRequest
+	34,  // 199: blueapi.gc.v1.GuaranteedCommitments.ListExpiringCommitments:input_type -> blueapi.gc.v1.ListExpiringCommitmentsRequest
+	35,  // 200: blueapi.gc.v1.GuaranteedCommitments.GetSimulatorInputs:input_type -> blueapi.gc.v1.GetSimulatorInputsRequest
+	36,  // 201: blueapi.gc.v1.GuaranteedCommitments.CalculateProjectedRevenue:input_type -> blueapi.gc.v1.CalculateProjectedRevenueRequest
+	37,  // 202: blueapi.gc.v1.GuaranteedCommitments.GetMetrics:input_type -> blueapi.gc.v1.GetMetricsRequest
+	38,  // 203: blueapi.gc.v1.GuaranteedCommitments.ListResources:input_type -> blueapi.gc.v1.ListResourcesRequest
+	39,  // 204: blueapi.gc.v1.GuaranteedCommitments.GetResourceDailyUsage:input_type -> blueapi.gc.v1.GetResourceDailyUsageRequest
+	40,  // 205: blueapi.gc.v1.GuaranteedCommitments.ListReservableResources:input_type -> blueapi.gc.v1.ListReservableResourcesRequest
+	41,  // 206: blueapi.gc.v1.GuaranteedCommitments.ListPurchasePlansBySegment:input_type -> blueapi.gc.v1.ListPurchasePlansBySegmentRequest
+	44,  // 207: blueapi.gc.v1.GuaranteedCommitments.GetUpdatedPurchasePlansBySegment:input_type -> blueapi.gc.v1.GetUpdatedPurchasePlansBySegmentRequest
+	42,  // 208: blueapi.gc.v1.GuaranteedCommitments.GetPurchasePlansDetails:input_type -> blueapi.gc.v1.GetPurchasePlansDetailsRequest
+	43,  // 209: blueapi.gc.v1.GuaranteedCommitments.GetPurchasePlanHistory:input_type -> blueapi.gc.v1.GetPurchasePlanHistoryRequest
+	69,  // 210: blueapi.gc.v1.GuaranteedCommitments.SaveCommitmentsPlanAsDraft:input_type -> blueapi.gc.v1.SaveCommitmentsPlanAsDraftRequest
+	70,  // 211: blueapi.gc.v1.GuaranteedCommitments.ListDraftPurchasePlans:input_type -> blueapi.gc.v1.ListDraftPurchasePlansRequest
+	71,  // 212: blueapi.gc.v1.GuaranteedCommitments.DeleteDraftPurchasePlan:input_type -> blueapi.gc.v1.DeleteDraftPurchasePlanRequest
+	72,  // 213: blueapi.gc.v1.GuaranteedCommitments.GetAvailableCommitmentTypes:input_type -> blueapi.gc.v1.GetAvailableCommitmentTypesRequest
+	73,  // 214: blueapi.gc.v1.GuaranteedCommitments.CreateCustomCommitmentPlan:input_type -> blueapi.gc.v1.CreateCustomCommitmentPlanRequest
+	50,  // 215: blueapi.gc.v1.GuaranteedCommitments.RegisterOrg:input_type -> blueapi.gc.v1.RegisterOrgRequest
+	51,  // 216: blueapi.gc.v1.GuaranteedCommitments.StartAwsOnboarding:input_type -> blueapi.gc.v1.StartAwsOnboardingRequest
+	52,  // 217: blueapi.gc.v1.GuaranteedCommitments.GetAwsCloudFormationTemplate:input_type -> blueapi.gc.v1.GetAwsCloudFormationTemplateRequest
+	53,  // 218: blueapi.gc.v1.GuaranteedCommitments.GetAwsLaunchStackUrl:input_type -> blueapi.gc.v1.GetAwsLaunchStackUrlRequest
+	54,  // 219: blueapi.gc.v1.GuaranteedCommitments.VerifyAwsOnboarding:input_type -> blueapi.gc.v1.VerifyAwsOnboardingRequest
+	55,  // 220: blueapi.gc.v1.GuaranteedCommitments.GetOnboardingStatus:input_type -> blueapi.gc.v1.GetOnboardingStatusRequest
+	56,  // 221: blueapi.gc.v1.GuaranteedCommitments.ListPayerAccounts:input_type -> blueapi.gc.v1.ListPayerAccountsRequest
+	57,  // 222: blueapi.gc.v1.GuaranteedCommitments.SetPayerAccountEnabled:input_type -> blueapi.gc.v1.SetPayerAccountEnabledRequest
+	58,  // 223: blueapi.gc.v1.GuaranteedCommitments.GetPayerAccountStatus:input_type -> blueapi.gc.v1.GetPayerAccountStatusRequest
+	59,  // 224: blueapi.gc.v1.GuaranteedCommitments.ListBillingGroups:input_type -> blueapi.gc.v1.ListBillingGroupsRequest
+	60,  // 225: blueapi.gc.v1.GuaranteedCommitments.SetBillingGroupStatus:input_type -> blueapi.gc.v1.SetBillingGroupStatusRequest
+	61,  // 226: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupStatus:input_type -> blueapi.gc.v1.GetBillingGroupStatusRequest
+	62,  // 227: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupPurchaseNotification:input_type -> blueapi.gc.v1.GetBillingGroupPurchaseNotificationRequest
+	63,  // 228: blueapi.gc.v1.GuaranteedCommitments.UpdateBillingGroupPurchaseNotification:input_type -> blueapi.gc.v1.UpdateBillingGroupPurchaseNotificationRequest
+	64,  // 229: blueapi.gc.v1.GuaranteedCommitments.GetWavePurchaseNotification:input_type -> blueapi.gc.v1.GetWavePurchaseNotificationRequest
+	65,  // 230: blueapi.gc.v1.GuaranteedCommitments.UpdateWavePurchaseNotification:input_type -> blueapi.gc.v1.UpdateWavePurchaseNotificationRequest
+	66,  // 231: blueapi.gc.v1.GuaranteedCommitments.ValidateBillingGroup:input_type -> blueapi.gc.v1.ValidateBillingGroupRequest
+	67,  // 232: blueapi.gc.v1.GuaranteedCommitments.GetAwsPrivateOffer:input_type -> blueapi.gc.v1.GetAwsPrivateOfferRequest
+	68,  // 233: blueapi.gc.v1.GuaranteedCommitments.AcceptBillingGroupTerms:input_type -> blueapi.gc.v1.AcceptBillingGroupTermsRequest
+	74,  // 234: blueapi.gc.v1.GuaranteedCommitments.GetGuaranteedCommitmentTemplateUrl:input_type -> blueapi.gc.v1.GetGuaranteedCommitmentTemplateUrlRequest
+	75,  // 235: blueapi.gc.v1.GuaranteedCommitments.CreateGuaranteedCommitmentAccess:input_type -> blueapi.gc.v1.CreateGuaranteedCommitmentAccessRequest
+	76,  // 236: blueapi.gc.v1.GuaranteedCommitments.StartAzureOnboarding:input_type -> blueapi.gc.v1.StartAzureOnboardingRequest
+	77,  // 237: blueapi.gc.v1.GuaranteedCommitments.UpdateAzureOnboarding:input_type -> blueapi.gc.v1.UpdateAzureOnboardingRequest
+	78,  // 238: blueapi.gc.v1.GuaranteedCommitments.GetAzureOnboardingAuthUrl:input_type -> blueapi.gc.v1.GetAzureOnboardingAuthUrlRequest
+	79,  // 239: blueapi.gc.v1.GuaranteedCommitments.ValidateAzureAppInstall:input_type -> blueapi.gc.v1.ValidateAzureAppInstallRequest
+	80,  // 240: blueapi.gc.v1.GuaranteedCommitments.ListAzureOnboardingAccounts:input_type -> blueapi.gc.v1.ListAzureOnboardingAccountsRequest
+	81,  // 241: blueapi.gc.v1.GuaranteedCommitments.CreateAzureIntegration:input_type -> blueapi.gc.v1.CreateAzureIntegrationRequest
+	82,  // 242: blueapi.gc.v1.GuaranteedCommitments.ListAzureIntegrations:input_type -> blueapi.gc.v1.ListAzureIntegrationsRequest
+	18,  // 243: blueapi.gc.v1.GuaranteedCommitments.ConfigureAzureEaOnboarding:input_type -> blueapi.gc.v1.ConfigureAzureEaOnboardingRequest
+	83,  // 244: blueapi.gc.v1.GuaranteedCommitments.DeleteAzureIntegration:input_type -> blueapi.gc.v1.DeleteAzureIntegrationRequest
+	21,  // 245: blueapi.gc.v1.GuaranteedCommitments.GetTermsConsentStatus:input_type -> blueapi.gc.v1.GetTermsConsentStatusRequest
+	22,  // 246: blueapi.gc.v1.GuaranteedCommitments.GetTermsDocument:input_type -> blueapi.gc.v1.GetTermsDocumentRequest
+	23,  // 247: blueapi.gc.v1.GuaranteedCommitments.AcceptTerms:input_type -> blueapi.gc.v1.AcceptTermsRequest
+	16,  // 248: blueapi.gc.v1.GuaranteedCommitments.ConfigureGCPOnboarding:input_type -> blueapi.gc.v1.ConfigureGCPOnboardingRequest
+	14,  // 249: blueapi.gc.v1.GuaranteedCommitments.GetGCPDeploymentScript:input_type -> blueapi.gc.v1.GetGCPDeploymentScriptRequest
+	89,  // 250: blueapi.gc.v1.GuaranteedCommitments.ListOrgs:output_type -> blueapi.gc.v1.Org
+	90,  // 251: blueapi.gc.v1.GuaranteedCommitments.CommitmentsPlanApply:output_type -> blueapi.gc.v1.CommitmentPlanDetails
+	96,  // 252: blueapi.gc.v1.GuaranteedCommitments.ListCommitments:output_type -> blueapi.gc.v1.ListCommitmentsResponse
+	98,  // 253: blueapi.gc.v1.GuaranteedCommitments.GetCommitmentsChart:output_type -> blueapi.gc.v1.CommitmentsChartResponse
+	100, // 254: blueapi.gc.v1.GuaranteedCommitments.GetCommitmentsUtilization:output_type -> blueapi.gc.v1.CommitmentsUtilizationResponse
+	101, // 255: blueapi.gc.v1.GuaranteedCommitments.ReadCommitmentReports:output_type -> blueapi.gc.v1.CommitmentReport
+	102, // 256: blueapi.gc.v1.GuaranteedCommitments.ReadCommitmentReportAccounts:output_type -> blueapi.gc.v1.CommitmentReportAccount
+	104, // 257: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupRegistration:output_type -> blueapi.gc.v1.BillingGroupRegistration
+	108, // 258: blueapi.gc.v1.GuaranteedCommitments.GetPerformanceSummary:output_type -> blueapi.gc.v1.PerformanceSummary
+	109, // 259: blueapi.gc.v1.GuaranteedCommitments.GetSavingsOpportunities:output_type -> blueapi.gc.v1.SavingsOpportunities
+	112, // 260: blueapi.gc.v1.GuaranteedCommitments.ListExpiringCommitments:output_type -> blueapi.gc.v1.ListExpiringCommitmentsResponse
+	117, // 261: blueapi.gc.v1.GuaranteedCommitments.GetSimulatorInputs:output_type -> blueapi.gc.v1.GetSimulatorInputsResponse
+	121, // 262: blueapi.gc.v1.GuaranteedCommitments.CalculateProjectedRevenue:output_type -> blueapi.gc.v1.CalculateProjectedRevenueResponse
+	122, // 263: blueapi.gc.v1.GuaranteedCommitments.GetMetrics:output_type -> blueapi.gc.v1.MetricsResponse
+	124, // 264: blueapi.gc.v1.GuaranteedCommitments.ListResources:output_type -> blueapi.gc.v1.ListResourcesResponse
+	126, // 265: blueapi.gc.v1.GuaranteedCommitments.GetResourceDailyUsage:output_type -> blueapi.gc.v1.GetResourceDailyUsageResponse
+	128, // 266: blueapi.gc.v1.GuaranteedCommitments.ListReservableResources:output_type -> blueapi.gc.v1.ListReservableResourcesResponse
+	138, // 267: blueapi.gc.v1.GuaranteedCommitments.ListPurchasePlansBySegment:output_type -> blueapi.gc.v1.ListPurchasePlansBySegmentResponse
+	139, // 268: blueapi.gc.v1.GuaranteedCommitments.GetUpdatedPurchasePlansBySegment:output_type -> blueapi.gc.v1.GetUpdatedPurchasePlansBySegmentResponse
+	168, // 269: blueapi.gc.v1.GuaranteedCommitments.GetPurchasePlansDetails:output_type -> blueapi.gc.v1.GetPurchasePlansDetailsResponse
+	169, // 270: blueapi.gc.v1.GuaranteedCommitments.GetPurchasePlanHistory:output_type -> blueapi.gc.v1.GetPurchasePlanHistoryResponse
+	137, // 271: blueapi.gc.v1.GuaranteedCommitments.SaveCommitmentsPlanAsDraft:output_type -> blueapi.gc.v1.DefaultPurchasePlan
+	163, // 272: blueapi.gc.v1.GuaranteedCommitments.ListDraftPurchasePlans:output_type -> blueapi.gc.v1.ListDraftPurchasePlansResponse
+	164, // 273: blueapi.gc.v1.GuaranteedCommitments.DeleteDraftPurchasePlan:output_type -> blueapi.gc.v1.DeleteDraftPurchasePlanResponse
+	165, // 274: blueapi.gc.v1.GuaranteedCommitments.GetAvailableCommitmentTypes:output_type -> blueapi.gc.v1.GetAvailableCommitmentTypesResponse
+	170, // 275: blueapi.gc.v1.GuaranteedCommitments.CreateCustomCommitmentPlan:output_type -> blueapi.gc.v1.CreateCustomCommitmentPlanResponse
+	142, // 276: blueapi.gc.v1.GuaranteedCommitments.RegisterOrg:output_type -> blueapi.gc.v1.RegisterOrgResponse
+	143, // 277: blueapi.gc.v1.GuaranteedCommitments.StartAwsOnboarding:output_type -> blueapi.gc.v1.StartAwsOnboardingResponse
+	144, // 278: blueapi.gc.v1.GuaranteedCommitments.GetAwsCloudFormationTemplate:output_type -> blueapi.gc.v1.GetAwsCloudFormationTemplateResponse
+	145, // 279: blueapi.gc.v1.GuaranteedCommitments.GetAwsLaunchStackUrl:output_type -> blueapi.gc.v1.GetAwsLaunchStackUrlResponse
+	146, // 280: blueapi.gc.v1.GuaranteedCommitments.VerifyAwsOnboarding:output_type -> blueapi.gc.v1.VerifyAwsOnboardingResponse
+	147, // 281: blueapi.gc.v1.GuaranteedCommitments.GetOnboardingStatus:output_type -> blueapi.gc.v1.GetOnboardingStatusResponse
+	149, // 282: blueapi.gc.v1.GuaranteedCommitments.ListPayerAccounts:output_type -> blueapi.gc.v1.ListPayerAccountsResponse
+	150, // 283: blueapi.gc.v1.GuaranteedCommitments.SetPayerAccountEnabled:output_type -> blueapi.gc.v1.SetPayerAccountEnabledResponse
+	151, // 284: blueapi.gc.v1.GuaranteedCommitments.GetPayerAccountStatus:output_type -> blueapi.gc.v1.GetPayerAccountStatusResponse
+	152, // 285: blueapi.gc.v1.GuaranteedCommitments.ListBillingGroups:output_type -> blueapi.gc.v1.ListBillingGroupsResponse
+	153, // 286: blueapi.gc.v1.GuaranteedCommitments.SetBillingGroupStatus:output_type -> blueapi.gc.v1.SetBillingGroupStatusResponse
+	154, // 287: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupStatus:output_type -> blueapi.gc.v1.GetBillingGroupStatusResponse
+	159, // 288: blueapi.gc.v1.GuaranteedCommitments.GetBillingGroupPurchaseNotification:output_type -> blueapi.gc.v1.GetBillingGroupPurchaseNotificationResponse
+	155, // 289: blueapi.gc.v1.GuaranteedCommitments.UpdateBillingGroupPurchaseNotification:output_type -> blueapi.gc.v1.BillingGroupPurchaseNotification
+	156, // 290: blueapi.gc.v1.GuaranteedCommitments.GetWavePurchaseNotification:output_type -> blueapi.gc.v1.WavePurchaseNotification
+	156, // 291: blueapi.gc.v1.GuaranteedCommitments.UpdateWavePurchaseNotification:output_type -> blueapi.gc.v1.WavePurchaseNotification
+	160, // 292: blueapi.gc.v1.GuaranteedCommitments.ValidateBillingGroup:output_type -> blueapi.gc.v1.ValidateBillingGroupResponse
+	161, // 293: blueapi.gc.v1.GuaranteedCommitments.GetAwsPrivateOffer:output_type -> blueapi.gc.v1.GetAwsPrivateOfferResponse
+	162, // 294: blueapi.gc.v1.GuaranteedCommitments.AcceptBillingGroupTerms:output_type -> blueapi.gc.v1.AcceptBillingGroupTermsResponse
+	166, // 295: blueapi.gc.v1.GuaranteedCommitments.GetGuaranteedCommitmentTemplateUrl:output_type -> blueapi.gc.v1.GetGuaranteedCommitmentTemplateUrlResponse
+	167, // 296: blueapi.gc.v1.GuaranteedCommitments.CreateGuaranteedCommitmentAccess:output_type -> blueapi.gc.v1.CreateGuaranteedCommitmentAccessResponse
+	176, // 297: blueapi.gc.v1.GuaranteedCommitments.StartAzureOnboarding:output_type -> blueapi.gc.v1.StartAzureOnboardingResponse
+	175, // 298: blueapi.gc.v1.GuaranteedCommitments.UpdateAzureOnboarding:output_type -> blueapi.gc.v1.AzureOnboardingState
+	177, // 299: blueapi.gc.v1.GuaranteedCommitments.GetAzureOnboardingAuthUrl:output_type -> blueapi.gc.v1.GetAzureOnboardingAuthUrlResponse
+	175, // 300: blueapi.gc.v1.GuaranteedCommitments.ValidateAzureAppInstall:output_type -> blueapi.gc.v1.AzureOnboardingState
+	179, // 301: blueapi.gc.v1.GuaranteedCommitments.ListAzureOnboardingAccounts:output_type -> blueapi.gc.v1.ListAzureOnboardingAccountsResponse
+	183, // 302: blueapi.gc.v1.GuaranteedCommitments.CreateAzureIntegration:output_type -> blueapi.gc.v1.CreateAzureIntegrationResponse
+	184, // 303: blueapi.gc.v1.GuaranteedCommitments.ListAzureIntegrations:output_type -> blueapi.gc.v1.ListAzureIntegrationsResponse
+	19,  // 304: blueapi.gc.v1.GuaranteedCommitments.ConfigureAzureEaOnboarding:output_type -> blueapi.gc.v1.ConfigureAzureEaOnboardingResponse
+	185, // 305: blueapi.gc.v1.GuaranteedCommitments.DeleteAzureIntegration:output_type -> blueapi.gc.v1.DeleteAzureIntegrationResponse
+	85,  // 306: blueapi.gc.v1.GuaranteedCommitments.GetTermsConsentStatus:output_type -> blueapi.gc.v1.GetTermsConsentStatusResponse
+	86,  // 307: blueapi.gc.v1.GuaranteedCommitments.GetTermsDocument:output_type -> blueapi.gc.v1.GetTermsDocumentResponse
+	88,  // 308: blueapi.gc.v1.GuaranteedCommitments.AcceptTerms:output_type -> blueapi.gc.v1.AcceptTermsResponse
+	17,  // 309: blueapi.gc.v1.GuaranteedCommitments.ConfigureGCPOnboarding:output_type -> blueapi.gc.v1.ConfigureGCPOnboardingResponse
+	15,  // 310: blueapi.gc.v1.GuaranteedCommitments.GetGCPDeploymentScript:output_type -> blueapi.gc.v1.GetGCPDeploymentScriptResponse
+	250, // [250:311] is the sub-list for method output_type
+	189, // [189:250] is the sub-list for method input_type
+	189, // [189:189] is the sub-list for extension type_name
+	189, // [189:189] is the sub-list for extension extendee
+	0,   // [0:189] is the sub-list for field type_name
 }
 
 func init() { file_gc_v1_gc_proto_init() }
@@ -21627,7 +21756,7 @@ func file_gc_v1_gc_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_gc_v1_gc_proto_rawDesc), len(file_gc_v1_gc_proto_rawDesc)),
 			NumEnums:      14,
-			NumMessages:   176,
+			NumMessages:   177,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

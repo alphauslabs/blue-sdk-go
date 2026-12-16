@@ -193,19 +193,23 @@ type GuaranteedCommitmentsClient interface {
 	// values are filled in; otherwise the call fails with INVALID_ARGUMENT and nothing is
 	// stored. A disabled setting may have both false. Wave callers get PERMISSION_DENIED.
 	UpdateBillingGroupPurchaseNotification(ctx context.Context, in *UpdateBillingGroupPurchaseNotificationRequest, opts ...grpc.CallOption) (*BillingGroupPurchaseNotification, error)
-	// Wave only. Gets the calling Wave user's own GC notification setting. The user is the
-	// sub-user when signed in as one, else the root user; no user or company ID is taken. When
-	// none has been saved, the setting is disabled with notifySubmitted and notifyActivated true
-	// and no channels. The user's Wave notification channels are listed by the Wave
-	// notification API, not here. Ripple callers get PERMISSION_DENIED.
+	// Wave only. Gets the calling Wave user's GC notification setting. It belongs to the sub-user
+	// when signed in as one, else the root user; SSO users share the root user's setting, as in
+	// Budget Alerts. No user or company ID is taken. When none has been saved, the setting is
+	// disabled with notifySubmitted and notifyActivated true and no channels. `channels` describes
+	// each saved channel, including ones another user of a shared setting added; the caller's own
+	// channels to choose from are listed by the Wave notification API. Ripple callers get
+	// PERMISSION_DENIED.
 	GetWavePurchaseNotification(ctx context.Context, in *GetWavePurchaseNotificationRequest, opts ...grpc.CallOption) (*WavePurchaseNotification, error)
-	// Wave only. Updates the calling Wave user's own GC notification setting. enabled and
-	// notificationChannelIds replace the stored values; an omitted notifySubmitted or
-	// notifyActivated keeps its stored value (true when nothing is stored). Newly added channel
-	// IDs must be the caller's own Wave notification channels, enabled and with a destination;
-	// channels already saved are not re-checked. When enabled, at least one selected channel must
-	// be the caller's, enabled and have a destination, and at least one of notifySubmitted and
-	// notifyActivated must be true after omitted values are filled in; otherwise the call fails
+	// Wave only. Updates the calling Wave user's GC notification setting (shared with the root
+	// user for SSO users, as in Get). enabled and notificationChannelIds replace the stored
+	// values; an omitted notifySubmitted or notifyActivated keeps its stored value (true when
+	// nothing is stored). Newly added channel IDs must be the caller's own Wave notification
+	// channels, enabled and with a destination; channels already saved are not re-checked, so a
+	// shared setting keeps channels other users added. When enabled, at least one selected
+	// channel, kept or newly added, must be a Wave channel that is enabled and has a destination,
+	// and at least one of notifySubmitted and notifyActivated must be true after omitted values
+	// are filled in; otherwise the call fails
 	// with INVALID_ARGUMENT and nothing is stored. A disabled setting may have no channels and
 	// both false. Notifications are sent in the user's Wave language. Ripple callers get
 	// PERMISSION_DENIED.
@@ -1064,19 +1068,23 @@ type GuaranteedCommitmentsServer interface {
 	// values are filled in; otherwise the call fails with INVALID_ARGUMENT and nothing is
 	// stored. A disabled setting may have both false. Wave callers get PERMISSION_DENIED.
 	UpdateBillingGroupPurchaseNotification(context.Context, *UpdateBillingGroupPurchaseNotificationRequest) (*BillingGroupPurchaseNotification, error)
-	// Wave only. Gets the calling Wave user's own GC notification setting. The user is the
-	// sub-user when signed in as one, else the root user; no user or company ID is taken. When
-	// none has been saved, the setting is disabled with notifySubmitted and notifyActivated true
-	// and no channels. The user's Wave notification channels are listed by the Wave
-	// notification API, not here. Ripple callers get PERMISSION_DENIED.
+	// Wave only. Gets the calling Wave user's GC notification setting. It belongs to the sub-user
+	// when signed in as one, else the root user; SSO users share the root user's setting, as in
+	// Budget Alerts. No user or company ID is taken. When none has been saved, the setting is
+	// disabled with notifySubmitted and notifyActivated true and no channels. `channels` describes
+	// each saved channel, including ones another user of a shared setting added; the caller's own
+	// channels to choose from are listed by the Wave notification API. Ripple callers get
+	// PERMISSION_DENIED.
 	GetWavePurchaseNotification(context.Context, *GetWavePurchaseNotificationRequest) (*WavePurchaseNotification, error)
-	// Wave only. Updates the calling Wave user's own GC notification setting. enabled and
-	// notificationChannelIds replace the stored values; an omitted notifySubmitted or
-	// notifyActivated keeps its stored value (true when nothing is stored). Newly added channel
-	// IDs must be the caller's own Wave notification channels, enabled and with a destination;
-	// channels already saved are not re-checked. When enabled, at least one selected channel must
-	// be the caller's, enabled and have a destination, and at least one of notifySubmitted and
-	// notifyActivated must be true after omitted values are filled in; otherwise the call fails
+	// Wave only. Updates the calling Wave user's GC notification setting (shared with the root
+	// user for SSO users, as in Get). enabled and notificationChannelIds replace the stored
+	// values; an omitted notifySubmitted or notifyActivated keeps its stored value (true when
+	// nothing is stored). Newly added channel IDs must be the caller's own Wave notification
+	// channels, enabled and with a destination; channels already saved are not re-checked, so a
+	// shared setting keeps channels other users added. When enabled, at least one selected
+	// channel, kept or newly added, must be a Wave channel that is enabled and has a destination,
+	// and at least one of notifySubmitted and notifyActivated must be true after omitted values
+	// are filled in; otherwise the call fails
 	// with INVALID_ARGUMENT and nothing is stored. A disabled setting may have no channels and
 	// both false. Notifications are sent in the user's Wave language. Ripple callers get
 	// PERMISSION_DENIED.
