@@ -109,8 +109,8 @@ type GuaranteedCommitmentsClient interface {
 	// and for the equal-length range immediately before it. Covers every billing group with Archera activity
 	// in the range. Only available in Ripple.
 	GetPerformanceSummary(ctx context.Context, in *GetPerformanceSummaryRequest, opts ...grpc.CallOption) (*PerformanceSummary, error)
-	// Gets the savings opportunity summary for RIs/SPs expiring within 90 days in billing groups that are
-	// not Registered. Only available in Ripple.
+	// Gets the savings opportunity summary for billing groups that are not Registered: their RIs/SPs
+	// expiring within 90 days, and their on-demand usage. Only available in Ripple.
 	GetSavingsOpportunities(ctx context.Context, in *GetSavingsOpportunitiesRequest, opts ...grpc.CallOption) (*SavingsOpportunities, error)
 	// Lists the MSP's expiring RIs/SPs, filtered, ordered and paginated server-side. Only available in Ripple.
 	ListExpiringCommitments(ctx context.Context, in *ListExpiringCommitmentsRequest, opts ...grpc.CallOption) (*ListExpiringCommitmentsResponse, error)
@@ -984,8 +984,8 @@ type GuaranteedCommitmentsServer interface {
 	// and for the equal-length range immediately before it. Covers every billing group with Archera activity
 	// in the range. Only available in Ripple.
 	GetPerformanceSummary(context.Context, *GetPerformanceSummaryRequest) (*PerformanceSummary, error)
-	// Gets the savings opportunity summary for RIs/SPs expiring within 90 days in billing groups that are
-	// not Registered. Only available in Ripple.
+	// Gets the savings opportunity summary for billing groups that are not Registered: their RIs/SPs
+	// expiring within 90 days, and their on-demand usage. Only available in Ripple.
 	GetSavingsOpportunities(context.Context, *GetSavingsOpportunitiesRequest) (*SavingsOpportunities, error)
 	// Lists the MSP's expiring RIs/SPs, filtered, ordered and paginated server-side. Only available in Ripple.
 	ListExpiringCommitments(context.Context, *ListExpiringCommitmentsRequest) (*ListExpiringCommitmentsResponse, error)

@@ -57064,7 +57064,8 @@ back verbatim on every UpdateAzureOnboarding and ValidateAzureAppInstall call. <
                   <td><a href="#double">double</a></td>
                   <td></td>
                   <td><p>This billing group&#39;s share of `SavingsOpportunities.potentialMonthlySavings`: the sum over its
-priced commitments. USD. Unset when `pricedCommitmentCount` is 0. </p></td>
+priced commitments. Add `onDemandSavings` for the billing group&#39;s total. USD. Unset when
+`pricedCommitmentCount` is 0. </p></td>
                 </tr>
               
                 <tr>
@@ -57078,7 +57079,8 @@ priced commitments. USD. Unset when `pricedCommitmentCount` is 0. </p></td>
                   <td>pricedCommitmentCount</td>
                   <td><a href="#int32">int32</a></td>
                   <td></td>
-                  <td><p>How many of those could be priced. When 0, the billing group has no savings figure. </p></td>
+                  <td><p>How many of those could be priced. When 0, the billing group has no savings figure for its
+expiring commitments. </p></td>
                 </tr>
               
                 <tr>
@@ -57112,6 +57114,32 @@ false. </p></td>
                   <td></td>
                   <td><p>True for a tag billing group. Its usage cannot be attributed by account, so its on-demand
 figures are not available. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>onDemandSavings</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>This billing group&#39;s share of `SavingsOpportunities.onDemandSavings`. USD. Unset for a tag billing
+group, or when `SavingsOpportunities.onDemandAvailable` is false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>pricedOnDemandSpend</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>The part of this billing group&#39;s `onDemandSpend` that `onDemandSavings` covers. 0 when none of it
+has a price, or when there was no `onDemandSpend`. USD. Unset for a tag billing group, or when
+`SavingsOpportunities.onDemandAvailable` is false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>unreadSavingsPlanCount</td>
+                  <td><a href="#int32">int32</a></td>
+                  <td></td>
+                  <td><p>This billing group&#39;s expiring Savings Plans counted in
+`SavingsOpportunities.unreadSavingsPlanCount`. Also set for a tag billing group, since a Savings
+Plan is priced from the usage it covered, not by account. </p></td>
                 </tr>
               
             </tbody>
@@ -64992,7 +65020,7 @@ Unset when `PerformanceSummary.revenueShareAvailable` is false. </p></td>
         
       
         <h3 id="blueapi.gc.v1.SavingsOpportunities">SavingsOpportunities</h3>
-        <p>Savings opportunity summary for RIs/SPs expiring within 90 days in billing groups that are not</p><p>Registered. Savings and premiums use the simulator's default settings (1-Year Guarantee, 100% coverage,</p><p>100% utilization).</p>
+        <p>Savings opportunity summary for billing groups that are not Registered: their RIs/SPs expiring within</p><p>90 days, and their on-demand usage. Savings and premiums use the simulator's default settings (1-Year</p><p>Guarantee, 100% coverage, 100% utilization).</p>
 
         
           <table class="field-table">
@@ -65005,7 +65033,8 @@ Unset when `PerformanceSummary.revenueShareAvailable` is false. </p></td>
                   <td>potentialMonthlySavings</td>
                   <td><a href="#double">double</a></td>
                   <td></td>
-                  <td><p>Projected monthly savings if the expiring RIs/SPs were replaced with GRI. USD. </p></td>
+                  <td><p>Projected monthly savings if the expiring RIs/SPs were replaced with GRI. Expiring commitments
+only: add `onDemandSavings` for the total. USD. </p></td>
                 </tr>
               
                 <tr>
@@ -65027,7 +65056,8 @@ Unset when `PerformanceSummary.revenueShareAvailable` is false. </p></td>
                   <td><a href="#double">double</a></td>
                   <td></td>
                   <td><p>Each commitment&#39;s estimated monthly risk premium at the MSP&#39;s rate for the month after it expires,
-summed. USD. Unset when `revenueShareAvailable` is false. </p></td>
+summed. Expiring commitments only: add `onDemandRevenueShare` for the total. USD. Unset when
+`revenueShareAvailable` is false. </p></td>
                 </tr>
               
                 <tr>
@@ -65050,10 +65080,11 @@ summed. USD. Unset when `revenueShareAvailable` is false. </p></td>
                   <td>repeated</td>
                   <td><p>The billing groups behind these figures: each billing group with a counted commitment, and,
 when `onDemandAvailable` is true, each billing group with `onDemandSpend` above zero and
-nothing expiring. Billing groups with a priced commitment come first, by
-`potentialMonthlySavings`, highest first; the rest follow by `onDemandSpend`, highest first;
-ties by name. When `onDemandAvailable` is false, only billing groups with a counted commitment
-are listed, and those with no priced commitment come last, by name. </p></td>
+nothing expiring. Billing groups with a priced commitment or priced on-demand usage come first,
+by `potentialMonthlySavings` &#43; `onDemandSavings`, highest first; the rest follow by
+`onDemandSpend`, highest first; ties by name. When `onDemandAvailable` is false, only billing
+groups with a counted commitment are listed, and those with no priced commitment come last, by
+name. </p></td>
                 </tr>
               
                 <tr>
@@ -65101,10 +65132,10 @@ complete calendar month in UTC, or the month before it during the first five day
                   <td><a href="#bool">bool</a></td>
                   <td></td>
                   <td><p>False when the Cost and Usage Report data could not be read, or is still being calculated
-(`onDemandPending`). The expiring figures are still returned, but expiring Database and SageMaker
-Savings Plans are priced from the same data, so they are then counted as not priced:
-`potentialMonthlySavings`, `estimatedRevenueShare` and each billing group&#39;s
-`potentialMonthlySavings` and `pricedCommitmentCount` leave them out. </p></td>
+(`onDemandPending`). The expiring figures are still returned, but expiring Savings Plans are
+priced from the same data, so they are then counted as not priced: `potentialMonthlySavings`,
+`estimatedRevenueShare` and each billing group&#39;s `potentialMonthlySavings` and
+`pricedCommitmentCount` leave them out. `unreadSavingsPlanCount` says how many. </p></td>
                 </tr>
               
                 <tr>
@@ -65120,8 +65151,45 @@ usage cannot be attributed by account. </p></td>
                   <td><a href="#bool">bool</a></td>
                   <td></td>
                   <td><p>True when the Cost and Usage Report data is still being calculated, which is not a failed read.
-The on-demand figures are then unset, `onDemandAvailable` is false, and Database and SageMaker
-Savings Plans are not priced yet. Request again later to get every figure. </p></td>
+The on-demand figures are then unset, `onDemandAvailable` is false, and expiring Savings Plans are
+not priced yet. Request again later to get every figure. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>onDemandSavings</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>Projected monthly savings if the usage in `onDemandSpend` moved to Guaranteed Commitments, after
+the risk premium, for `onDemandMonth` as it was. Covers only `pricedOnDemandSpend`, and can be
+negative when the commitment would cost more than on demand. Equals the sum of `billingGroups`&#39;
+`onDemandSavings`. USD. Unset when `onDemandAvailable` is false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>pricedOnDemandSpend</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>The part of `onDemandSpend` that has a price under the 1-Year Guarantee, which `onDemandSavings`
+covers. 0 when none of it has one, or when there was no `onDemandSpend`. Equals the sum of
+`billingGroups`&#39; `pricedOnDemandSpend`. USD. Unset when `onDemandAvailable` is false. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>unreadSavingsPlanCount</td>
+                  <td><a href="#int32">int32</a></td>
+                  <td></td>
+                  <td><p>How many expiring Savings Plans were left unpriced because the Cost and Usage Report data is still
+being calculated or could not be read. 0 when `onDemandAvailable` is true. Equals the sum of
+`billingGroups`&#39; `unreadSavingsPlanCount`. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>onDemandRevenueShare</td>
+                  <td><a href="#double">double</a></td>
+                  <td></td>
+                  <td><p>The estimated monthly risk premium behind `onDemandSavings`, at the MSP&#39;s rate for the calendar
+month after the current one. USD. Unset when `revenueShareAvailable` or `onDemandAvailable` is
+false. </p></td>
                 </tr>
               
             </tbody>
@@ -65714,7 +65782,7 @@ for Compute and EC2 Instance Savings Plans, `Database` or `Amazon SageMaker` for
                   <td><a href="#string">string</a></td>
                   <td></td>
                   <td><p>The AWS region priced, e.g. `ap-northeast-1`. For a Savings Plan, its region, empty for a plan
-that isn&#39;t regional; a Database or SageMaker Savings Plan&#39;s lines carry their own regions. </p></td>
+that isn&#39;t regional; its `usageLines` carry their own regions. </p></td>
                 </tr>
               
                 <tr>
@@ -65753,8 +65821,8 @@ Standard RI/SP Type the simulator uses prices as renewal. `databaseSavingsPlan` 
                   <td>usageLines</td>
                   <td><a href="#blueapi.gc.v1.SimulatorUsageLine">SimulatorUsageLine</a></td>
                   <td>repeated</td>
-                  <td><p>The usage the Savings Plan covered, one entry per line. Set only for Database and SageMaker
-Savings Plans. The Guaranteed Commitment cost comes from the lines&#39; prices; `oneYear` and
+                  <td><p>The usage the Savings Plan covered, one entry per line. Set for every priced Savings Plan, and
+never for an RI. The Guaranteed Commitment cost comes from the lines&#39; prices; `oneYear` and
 `threeYear` still hold the standard options. The plan is priced under a Guaranteed Commitment
 Plan only when every line has a price under it. </p></td>
                 </tr>
@@ -65767,7 +65835,7 @@ Plan only when every line has a price under it. </p></td>
         
       
         <h3 id="blueapi.gc.v1.SimulatorUsageLine">SimulatorUsageLine</h3>
-        <p>One usage line an expiring Database or SageMaker Savings Plan covered, with its prices. The usage</p><p>is from the last complete calendar month in UTC, or the month before it during the first five</p><p>days of a month; `unitsPerHour` is already per hour, so no month is needed to use it.</p>
+        <p>One usage line an expiring Savings Plan covered, with its prices. The usage is from the last</p><p>complete calendar month in UTC, or the month before it during the first five days of a month;</p><p>`unitsPerHour` is already per hour, so no month is needed to use it.</p>
 
         
           <table class="field-table">
@@ -65817,22 +65885,27 @@ Used as the line&#39;s quantity. </p></td>
                   <td>oneYear</td>
                   <td><a href="#blueapi.gc.v1.TermPricing">TermPricing</a></td>
                   <td></td>
-                  <td><p>Prices for one-year terms, per unit. </p></td>
+                  <td><p>Prices for one-year terms, per unit. Unset for a line a Compute or EC2 Instance Savings Plan
+covered: both Guaranteed Commitment Plans use its `threeYear` rate. </p></td>
                 </tr>
               
                 <tr>
                   <td>threeYear</td>
                   <td><a href="#blueapi.gc.v1.TermPricing">TermPricing</a></td>
                   <td></td>
-                  <td><p>Prices for three-year terms, per unit. </p></td>
+                  <td><p>Prices for three-year terms, per unit. For a line a Compute or EC2 Instance Savings Plan covered,
+`computeSavingsPlan` holds the rate its Guaranteed Commitment cost comes from, under both plans. </p></td>
                 </tr>
               
                 <tr>
                   <td>pricedAs</td>
                   <td><a href="#blueapi.gc.v1.ExpiringCommitmentType">ExpiringCommitmentType</a></td>
                   <td></td>
-                  <td><p>`EXPIRING_COMMITMENT_TYPE_RI` when the usage is priced as a reserved instance (its usage has a
-reserved instance product), `EXPIRING_COMMITMENT_TYPE_SP` when priced from the Savings Plan rate. </p></td>
+                  <td><p>`EXPIRING_COMMITMENT_TYPE_RI` when the usage is priced as a reserved instance,
+`EXPIRING_COMMITMENT_TYPE_SP` when priced from the Savings Plan rate. A line a Database Savings
+Plan covered is priced as a reserved instance when its usage has a reserved instance product. A
+line a Compute, EC2 Instance or SageMaker Savings Plan covered is always priced from the Savings
+Plan rate, even for EC2 usage, which has a reserved instance product. </p></td>
                 </tr>
               
             </tbody>
@@ -67635,8 +67708,8 @@ in the range. Only available in Ripple.</p></td>
                 <td>GetSavingsOpportunities</td>
                 <td><a href="#blueapi.gc.v1.GetSavingsOpportunitiesRequest">GetSavingsOpportunitiesRequest</a></td>
                 <td><a href="#blueapi.gc.v1.SavingsOpportunities">SavingsOpportunities</a></td>
-                <td><p>Gets the savings opportunity summary for RIs/SPs expiring within 90 days in billing groups that are
-not Registered. Only available in Ripple.</p></td>
+                <td><p>Gets the savings opportunity summary for billing groups that are not Registered: their RIs/SPs
+expiring within 90 days, and their on-demand usage. Only available in Ripple.</p></td>
               </tr>
             
               <tr>
