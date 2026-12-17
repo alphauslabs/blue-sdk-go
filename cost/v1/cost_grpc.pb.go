@@ -88,6 +88,11 @@ const (
 	Cost_ExportReport_FullMethodName                     = "/blueapi.cost.v1.Cost/ExportReport"
 	Cost_GetInvoiceReadiness_FullMethodName              = "/blueapi.cost.v1.Cost/GetInvoiceReadiness"
 	Cost_ListBillingGroupExchangeRates_FullMethodName    = "/blueapi.cost.v1.Cost/ListBillingGroupExchangeRates"
+	Cost_ListBudgetPeriods_FullMethodName                = "/blueapi.cost.v1.Cost/ListBudgetPeriods"
+	Cost_GetBudgetPeriod_FullMethodName                  = "/blueapi.cost.v1.Cost/GetBudgetPeriod"
+	Cost_CreateBudgetPeriod_FullMethodName               = "/blueapi.cost.v1.Cost/CreateBudgetPeriod"
+	Cost_UpdateBudgetPeriod_FullMethodName               = "/blueapi.cost.v1.Cost/UpdateBudgetPeriod"
+	Cost_DeleteBudgetPeriod_FullMethodName               = "/blueapi.cost.v1.Cost/DeleteBudgetPeriod"
 	Cost_GetUtilization_FullMethodName                   = "/blueapi.cost.v1.Cost/GetUtilization"
 	Cost_GetCoverageOptions_FullMethodName               = "/blueapi.cost.v1.Cost/GetCoverageOptions"
 	Cost_GetCoverageOndemand_FullMethodName              = "/blueapi.cost.v1.Cost/GetCoverageOndemand"
@@ -301,6 +306,155 @@ type CostClient interface {
 	// be later than the current month (UTC). Invalid ranges return InvalidArgument.
 	// Amounts are never returned.
 	ListBillingGroupExchangeRates(ctx context.Context, in *ListBillingGroupExchangeRatesRequest, opts ...grpc.CallOption) (*ListBillingGroupExchangeRatesResponse, error)
+	// Wave only. Lists the caller's budgets whose period shares at least one month with
+	// [start_month, end_month], ordered by `start_month`, then `id`.
+	// The budgets are those of the caller's Wave root user, limited by the caller's role scope
+	// (`ReadBudgets` / `ModifyBudgets` policies with key `account_id` or `group_id`); `scope` in the
+	// response says whether the results were limited.
+	// Supported vendors: "aws". Other vendors return Unimplemented.
+	//
+	// Every error below carries one google.rpc.ErrorInfo with domain "blue.alphaus.cloud" and the
+	// listed reason. Rejections by the gateway (HTTP 403 for a role without the permission) or by
+	// the REST proxy before the service is called keep their existing bodies, without ErrorInfo.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_MONTH: `start_month` or `end_month` is empty or not YYYY-MM.
+	//   - INVALID_PERIOD: `start_month` is after `end_month`.
+	//   - INVALID_PAGE_SIZE: `page_size` is negative.
+	//   - INVALID_PAGE_TOKEN: `page_token` is malformed or was issued for another filter.
+	//   - INVALID_ARGUMENT: any other malformed field.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - Unimplemented:
+	//   - VENDOR_NOT_SUPPORTED: `vendor` is not supported.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	ListBudgetPeriods(ctx context.Context, in *ListBudgetPeriodsRequest, opts ...grpc.CallOption) (*ListBudgetPeriodsResponse, error)
+	// Wave only. Gets one of the caller's budgets.
+	// A budget of another root user, or outside the caller's role scope, returns NotFound, the same
+	// as a missing one.
+	//
+	// Errors carry ErrorInfo as described in ListBudgetPeriods.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_ARGUMENT: `id` is empty or malformed.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - NotFound:
+	//   - BUDGET_PERIOD_NOT_FOUND: no such budget for the caller.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	GetBudgetPeriod(ctx context.Context, in *GetBudgetPeriodRequest, opts ...grpc.CallOption) (*BudgetPeriod, error)
+	// Wave only. Creates a budget for an account (`level` "account") or a cost center
+	// (`level` "acctgroup") of the caller.
+	// Two budgets for the same `vendor`, `level` and `target_id` may not share a month.
+	// `request_id` makes the call safe to retry: a create whose `request_id` matches an existing
+	// budget created with it returns that budget instead of creating another. Over REST, send it as
+	// the `requestId` query parameter; a `requestId` key in the body is ignored.
+	// Supported vendors: "aws". Other vendors return Unimplemented.
+	//
+	// Errors carry ErrorInfo as described in ListBudgetPeriods.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_MONTH: a month is not YYYY-MM.
+	//   - INVALID_PERIOD: `start_month` is after `end_month`, the period is longer than 120 months,
+	//     or `months` does not hold every month of the period exactly once.
+	//   - INVALID_AMOUNT: an amount is not a plain non-negative decimal, has more than 29 integer
+	//     digits, or has more fraction digits than the currency allows.
+	//   - INVALID_CURRENCY: `currency_code` is not "USD" or "JPY".
+	//   - INVALID_REQUEST_ID: `request_id` is not a UUID in its 36-character form.
+	//   - REQUEST_ID_REUSED: `request_id` was used for a budget with another `vendor`, `level` or
+	//     `target_id`.
+	//   - INVALID_ARGUMENT: any other malformed field.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - BUDGET_TARGET_OUT_OF_SCOPE: the target is outside the caller's role scope.
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - NotFound:
+	//   - TARGET_NOT_FOUND: the account or cost center does not belong to the caller.
+	//
+	// - AlreadyExists:
+	//   - BUDGET_PERIOD_OVERLAP: another budget for the same target shares a month.
+	//
+	// - Unimplemented:
+	//   - VENDOR_NOT_SUPPORTED: `vendor` is not supported.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	CreateBudgetPeriod(ctx context.Context, in *CreateBudgetPeriodRequest, opts ...grpc.CallOption) (*BudgetPeriod, error)
+	// Wave only. Updates one of the caller's budgets.
+	// Applies the fields named in `update_mask` (proto or JSON names), or every field sent when it is
+	// omitted. A change of `start_month`, `end_month` or `currency_code` must also send `months`:
+	// amounts are never converted. `vendor`, `level` and `target_id` cannot change.
+	// When `budget_period.etag` is set and the budget has changed since, the call fails with Aborted.
+	//
+	// Errors carry ErrorInfo as described in ListBudgetPeriods.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_MONTH: a month is not YYYY-MM.
+	//   - INVALID_PERIOD: the updated period is reversed or longer than 120 months, or `months` does
+	//     not hold every month of it exactly once.
+	//   - INVALID_AMOUNT: an amount is not a plain non-negative decimal, has more than 29 integer
+	//     digits, or has more fraction digits than the currency allows.
+	//   - INVALID_CURRENCY: `currency_code` is not "USD" or "JPY", or it changes without `months`.
+	//   - IMMUTABLE_FIELD: the update changes `vendor`, `level` or `target_id`.
+	//   - INVALID_ARGUMENT: an unknown `update_mask` path or any other malformed field.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - NotFound:
+	//   - BUDGET_PERIOD_NOT_FOUND: no such budget for the caller, or it is outside the caller's role
+	//     scope.
+	//
+	// - AlreadyExists:
+	//   - BUDGET_PERIOD_OVERLAP: another budget for the same target shares a month.
+	//
+	// - Aborted:
+	//   - BUDGET_PERIOD_CHANGED: `budget_period.etag` does not match the stored budget.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	UpdateBudgetPeriod(ctx context.Context, in *UpdateBudgetPeriodRequest, opts ...grpc.CallOption) (*BudgetPeriod, error)
+	// Wave only. Deletes one of the caller's budgets.
+	// When `etag` is set and the budget has changed since, the call fails with Aborted. Over REST,
+	// send it as the `etag` query parameter.
+	//
+	// Errors carry ErrorInfo as described in ListBudgetPeriods.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_ARGUMENT: `id` is empty or malformed.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - NotFound:
+	//   - BUDGET_PERIOD_NOT_FOUND: no such budget for the caller, or it is outside the caller's role
+	//     scope.
+	//
+	// - Aborted:
+	//   - BUDGET_PERIOD_CHANGED: `etag` does not match the stored budget.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	DeleteBudgetPeriod(ctx context.Context, in *DeleteBudgetPeriodRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// Get the utilization details for an organization (or MSP).
 	GetUtilization(ctx context.Context, in *GetUtilizationRequest, opts ...grpc.CallOption) (*GetUtilizationResponse, error)
 	// Get coverage options details for an organization (or MSP).
@@ -1285,6 +1439,56 @@ func (c *costClient) ListBillingGroupExchangeRates(ctx context.Context, in *List
 	return out, nil
 }
 
+func (c *costClient) ListBudgetPeriods(ctx context.Context, in *ListBudgetPeriodsRequest, opts ...grpc.CallOption) (*ListBudgetPeriodsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBudgetPeriodsResponse)
+	err := c.cc.Invoke(ctx, Cost_ListBudgetPeriods_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *costClient) GetBudgetPeriod(ctx context.Context, in *GetBudgetPeriodRequest, opts ...grpc.CallOption) (*BudgetPeriod, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BudgetPeriod)
+	err := c.cc.Invoke(ctx, Cost_GetBudgetPeriod_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *costClient) CreateBudgetPeriod(ctx context.Context, in *CreateBudgetPeriodRequest, opts ...grpc.CallOption) (*BudgetPeriod, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BudgetPeriod)
+	err := c.cc.Invoke(ctx, Cost_CreateBudgetPeriod_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *costClient) UpdateBudgetPeriod(ctx context.Context, in *UpdateBudgetPeriodRequest, opts ...grpc.CallOption) (*BudgetPeriod, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BudgetPeriod)
+	err := c.cc.Invoke(ctx, Cost_UpdateBudgetPeriod_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *costClient) DeleteBudgetPeriod(ctx context.Context, in *DeleteBudgetPeriodRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Cost_DeleteBudgetPeriod_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *costClient) GetUtilization(ctx context.Context, in *GetUtilizationRequest, opts ...grpc.CallOption) (*GetUtilizationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetUtilizationResponse)
@@ -1687,6 +1891,155 @@ type CostServer interface {
 	// be later than the current month (UTC). Invalid ranges return InvalidArgument.
 	// Amounts are never returned.
 	ListBillingGroupExchangeRates(context.Context, *ListBillingGroupExchangeRatesRequest) (*ListBillingGroupExchangeRatesResponse, error)
+	// Wave only. Lists the caller's budgets whose period shares at least one month with
+	// [start_month, end_month], ordered by `start_month`, then `id`.
+	// The budgets are those of the caller's Wave root user, limited by the caller's role scope
+	// (`ReadBudgets` / `ModifyBudgets` policies with key `account_id` or `group_id`); `scope` in the
+	// response says whether the results were limited.
+	// Supported vendors: "aws". Other vendors return Unimplemented.
+	//
+	// Every error below carries one google.rpc.ErrorInfo with domain "blue.alphaus.cloud" and the
+	// listed reason. Rejections by the gateway (HTTP 403 for a role without the permission) or by
+	// the REST proxy before the service is called keep their existing bodies, without ErrorInfo.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_MONTH: `start_month` or `end_month` is empty or not YYYY-MM.
+	//   - INVALID_PERIOD: `start_month` is after `end_month`.
+	//   - INVALID_PAGE_SIZE: `page_size` is negative.
+	//   - INVALID_PAGE_TOKEN: `page_token` is malformed or was issued for another filter.
+	//   - INVALID_ARGUMENT: any other malformed field.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - Unimplemented:
+	//   - VENDOR_NOT_SUPPORTED: `vendor` is not supported.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	ListBudgetPeriods(context.Context, *ListBudgetPeriodsRequest) (*ListBudgetPeriodsResponse, error)
+	// Wave only. Gets one of the caller's budgets.
+	// A budget of another root user, or outside the caller's role scope, returns NotFound, the same
+	// as a missing one.
+	//
+	// Errors carry ErrorInfo as described in ListBudgetPeriods.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_ARGUMENT: `id` is empty or malformed.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - NotFound:
+	//   - BUDGET_PERIOD_NOT_FOUND: no such budget for the caller.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	GetBudgetPeriod(context.Context, *GetBudgetPeriodRequest) (*BudgetPeriod, error)
+	// Wave only. Creates a budget for an account (`level` "account") or a cost center
+	// (`level` "acctgroup") of the caller.
+	// Two budgets for the same `vendor`, `level` and `target_id` may not share a month.
+	// `request_id` makes the call safe to retry: a create whose `request_id` matches an existing
+	// budget created with it returns that budget instead of creating another. Over REST, send it as
+	// the `requestId` query parameter; a `requestId` key in the body is ignored.
+	// Supported vendors: "aws". Other vendors return Unimplemented.
+	//
+	// Errors carry ErrorInfo as described in ListBudgetPeriods.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_MONTH: a month is not YYYY-MM.
+	//   - INVALID_PERIOD: `start_month` is after `end_month`, the period is longer than 120 months,
+	//     or `months` does not hold every month of the period exactly once.
+	//   - INVALID_AMOUNT: an amount is not a plain non-negative decimal, has more than 29 integer
+	//     digits, or has more fraction digits than the currency allows.
+	//   - INVALID_CURRENCY: `currency_code` is not "USD" or "JPY".
+	//   - INVALID_REQUEST_ID: `request_id` is not a UUID in its 36-character form.
+	//   - REQUEST_ID_REUSED: `request_id` was used for a budget with another `vendor`, `level` or
+	//     `target_id`.
+	//   - INVALID_ARGUMENT: any other malformed field.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - BUDGET_TARGET_OUT_OF_SCOPE: the target is outside the caller's role scope.
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - NotFound:
+	//   - TARGET_NOT_FOUND: the account or cost center does not belong to the caller.
+	//
+	// - AlreadyExists:
+	//   - BUDGET_PERIOD_OVERLAP: another budget for the same target shares a month.
+	//
+	// - Unimplemented:
+	//   - VENDOR_NOT_SUPPORTED: `vendor` is not supported.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	CreateBudgetPeriod(context.Context, *CreateBudgetPeriodRequest) (*BudgetPeriod, error)
+	// Wave only. Updates one of the caller's budgets.
+	// Applies the fields named in `update_mask` (proto or JSON names), or every field sent when it is
+	// omitted. A change of `start_month`, `end_month` or `currency_code` must also send `months`:
+	// amounts are never converted. `vendor`, `level` and `target_id` cannot change.
+	// When `budget_period.etag` is set and the budget has changed since, the call fails with Aborted.
+	//
+	// Errors carry ErrorInfo as described in ListBudgetPeriods.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_MONTH: a month is not YYYY-MM.
+	//   - INVALID_PERIOD: the updated period is reversed or longer than 120 months, or `months` does
+	//     not hold every month of it exactly once.
+	//   - INVALID_AMOUNT: an amount is not a plain non-negative decimal, has more than 29 integer
+	//     digits, or has more fraction digits than the currency allows.
+	//   - INVALID_CURRENCY: `currency_code` is not "USD" or "JPY", or it changes without `months`.
+	//   - IMMUTABLE_FIELD: the update changes `vendor`, `level` or `target_id`.
+	//   - INVALID_ARGUMENT: an unknown `update_mask` path or any other malformed field.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - NotFound:
+	//   - BUDGET_PERIOD_NOT_FOUND: no such budget for the caller, or it is outside the caller's role
+	//     scope.
+	//
+	// - AlreadyExists:
+	//   - BUDGET_PERIOD_OVERLAP: another budget for the same target shares a month.
+	//
+	// - Aborted:
+	//   - BUDGET_PERIOD_CHANGED: `budget_period.etag` does not match the stored budget.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	UpdateBudgetPeriod(context.Context, *UpdateBudgetPeriodRequest) (*BudgetPeriod, error)
+	// Wave only. Deletes one of the caller's budgets.
+	// When `etag` is set and the budget has changed since, the call fails with Aborted. Over REST,
+	// send it as the `etag` query parameter.
+	//
+	// Errors carry ErrorInfo as described in ListBudgetPeriods.
+	//
+	// [ERRORS]
+	// - InvalidArgument:
+	//   - INVALID_ARGUMENT: `id` is empty or malformed.
+	//
+	// - PermissionDenied:
+	//   - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+	//   - PERMISSION_CHECK_FAILED: the caller's permissions could not be read.
+	//
+	// - NotFound:
+	//   - BUDGET_PERIOD_NOT_FOUND: no such budget for the caller, or it is outside the caller's role
+	//     scope.
+	//
+	// - Aborted:
+	//   - BUDGET_PERIOD_CHANGED: `etag` does not match the stored budget.
+	//
+	// - Internal:
+	//   - INTERNAL: unexpected failure.
+	DeleteBudgetPeriod(context.Context, *DeleteBudgetPeriodRequest) (*emptypb.Empty, error)
 	// Get the utilization details for an organization (or MSP).
 	GetUtilization(context.Context, *GetUtilizationRequest) (*GetUtilizationResponse, error)
 	// Get coverage options details for an organization (or MSP).
@@ -1904,6 +2257,21 @@ func (UnimplementedCostServer) GetInvoiceReadiness(context.Context, *GetInvoiceR
 }
 func (UnimplementedCostServer) ListBillingGroupExchangeRates(context.Context, *ListBillingGroupExchangeRatesRequest) (*ListBillingGroupExchangeRatesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListBillingGroupExchangeRates not implemented")
+}
+func (UnimplementedCostServer) ListBudgetPeriods(context.Context, *ListBudgetPeriodsRequest) (*ListBudgetPeriodsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListBudgetPeriods not implemented")
+}
+func (UnimplementedCostServer) GetBudgetPeriod(context.Context, *GetBudgetPeriodRequest) (*BudgetPeriod, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetBudgetPeriod not implemented")
+}
+func (UnimplementedCostServer) CreateBudgetPeriod(context.Context, *CreateBudgetPeriodRequest) (*BudgetPeriod, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateBudgetPeriod not implemented")
+}
+func (UnimplementedCostServer) UpdateBudgetPeriod(context.Context, *UpdateBudgetPeriodRequest) (*BudgetPeriod, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateBudgetPeriod not implemented")
+}
+func (UnimplementedCostServer) DeleteBudgetPeriod(context.Context, *DeleteBudgetPeriodRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteBudgetPeriod not implemented")
 }
 func (UnimplementedCostServer) GetUtilization(context.Context, *GetUtilizationRequest) (*GetUtilizationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUtilization not implemented")
@@ -3127,6 +3495,96 @@ func _Cost_ListBillingGroupExchangeRates_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Cost_ListBudgetPeriods_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBudgetPeriodsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CostServer).ListBudgetPeriods(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cost_ListBudgetPeriods_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CostServer).ListBudgetPeriods(ctx, req.(*ListBudgetPeriodsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Cost_GetBudgetPeriod_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBudgetPeriodRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CostServer).GetBudgetPeriod(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cost_GetBudgetPeriod_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CostServer).GetBudgetPeriod(ctx, req.(*GetBudgetPeriodRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Cost_CreateBudgetPeriod_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateBudgetPeriodRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CostServer).CreateBudgetPeriod(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cost_CreateBudgetPeriod_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CostServer).CreateBudgetPeriod(ctx, req.(*CreateBudgetPeriodRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Cost_UpdateBudgetPeriod_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateBudgetPeriodRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CostServer).UpdateBudgetPeriod(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cost_UpdateBudgetPeriod_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CostServer).UpdateBudgetPeriod(ctx, req.(*UpdateBudgetPeriodRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Cost_DeleteBudgetPeriod_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteBudgetPeriodRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CostServer).DeleteBudgetPeriod(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Cost_DeleteBudgetPeriod_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CostServer).DeleteBudgetPeriod(ctx, req.(*DeleteBudgetPeriodRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Cost_GetUtilization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetUtilizationRequest)
 	if err := dec(in); err != nil {
@@ -3539,6 +3997,26 @@ var Cost_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListBillingGroupExchangeRates",
 			Handler:    _Cost_ListBillingGroupExchangeRates_Handler,
+		},
+		{
+			MethodName: "ListBudgetPeriods",
+			Handler:    _Cost_ListBudgetPeriods_Handler,
+		},
+		{
+			MethodName: "GetBudgetPeriod",
+			Handler:    _Cost_GetBudgetPeriod_Handler,
+		},
+		{
+			MethodName: "CreateBudgetPeriod",
+			Handler:    _Cost_CreateBudgetPeriod_Handler,
+		},
+		{
+			MethodName: "UpdateBudgetPeriod",
+			Handler:    _Cost_UpdateBudgetPeriod_Handler,
+		},
+		{
+			MethodName: "DeleteBudgetPeriod",
+			Handler:    _Cost_DeleteBudgetPeriod_Handler,
 		},
 		{
 			MethodName: "GetUtilization",

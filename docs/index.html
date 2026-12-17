@@ -743,6 +743,14 @@
                 </li>
               
                 <li>
+                  <a href="#blueapi.cost.v1.BudgetPeriod"><span class="badge">M</span>BudgetPeriod</a>
+                </li>
+              
+                <li>
+                  <a href="#blueapi.cost.v1.BudgetPeriodMonth"><span class="badge">M</span>BudgetPeriodMonth</a>
+                </li>
+              
+                <li>
                   <a href="#blueapi.cost.v1.CalculateCostsRequest"><span class="badge">M</span>CalculateCostsRequest</a>
                 </li>
               
@@ -863,6 +871,10 @@
                 </li>
               
                 <li>
+                  <a href="#blueapi.cost.v1.CreateBudgetPeriodRequest"><span class="badge">M</span>CreateBudgetPeriodRequest</a>
+                </li>
+              
+                <li>
                   <a href="#blueapi.cost.v1.CreateCalculationsScheduleRequest"><span class="badge">M</span>CreateCalculationsScheduleRequest</a>
                 </li>
               
@@ -904,6 +916,10 @@
               
                 <li>
                   <a href="#blueapi.cost.v1.DeleteBudgetAlertsRequest"><span class="badge">M</span>DeleteBudgetAlertsRequest</a>
+                </li>
+              
+                <li>
+                  <a href="#blueapi.cost.v1.DeleteBudgetPeriodRequest"><span class="badge">M</span>DeleteBudgetPeriodRequest</a>
                 </li>
               
                 <li>
@@ -960,6 +976,10 @@
               
                 <li>
                   <a href="#blueapi.cost.v1.GetBudgetAlertsRequest"><span class="badge">M</span>GetBudgetAlertsRequest</a>
+                </li>
+              
+                <li>
+                  <a href="#blueapi.cost.v1.GetBudgetPeriodRequest"><span class="badge">M</span>GetBudgetPeriodRequest</a>
                 </li>
               
                 <li>
@@ -1104,6 +1124,14 @@
               
                 <li>
                   <a href="#blueapi.cost.v1.ListBillingGroupExchangeRatesResponse"><span class="badge">M</span>ListBillingGroupExchangeRatesResponse</a>
+                </li>
+              
+                <li>
+                  <a href="#blueapi.cost.v1.ListBudgetPeriodsRequest"><span class="badge">M</span>ListBudgetPeriodsRequest</a>
+                </li>
+              
+                <li>
+                  <a href="#blueapi.cost.v1.ListBudgetPeriodsResponse"><span class="badge">M</span>ListBudgetPeriodsResponse</a>
                 </li>
               
                 <li>
@@ -1323,6 +1351,10 @@
                 </li>
               
                 <li>
+                  <a href="#blueapi.cost.v1.UpdateBudgetPeriodRequest"><span class="badge">M</span>UpdateBudgetPeriodRequest</a>
+                </li>
+              
+                <li>
                   <a href="#blueapi.cost.v1.UpdateCostFiltersRequest"><span class="badge">M</span>UpdateCostFiltersRequest</a>
                 </li>
               
@@ -1334,6 +1366,10 @@
                   <a href="#blueapi.cost.v1.UpdatePayerAccountRequest"><span class="badge">M</span>UpdatePayerAccountRequest</a>
                 </li>
               
+              
+                <li>
+                  <a href="#blueapi.cost.v1.BudgetPeriodScope"><span class="badge">E</span>BudgetPeriodScope</a>
+                </li>
               
                 <li>
                   <a href="#blueapi.cost.v1.ExchangeRateScope"><span class="badge">E</span>ExchangeRateScope</a>
@@ -11053,6 +11089,137 @@ for example &#34;JPY&#34; or &#34;USD&#34;. </p></td>
 
         
       
+        <h3 id="blueapi.cost.v1.BudgetPeriod">BudgetPeriod</h3>
+        <p>A Wave budget for one account or cost center, with its own currency and one amount per month</p><p>from `start_month` to `end_month`.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>id</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The budget ID, a UUID v4 set by the server. Ignored on create. On update, the budget to
+update (filled from the URL path over REST). </p></td>
+                </tr>
+              
+                <tr>
+                  <td>vendor</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The vendor. Accepted value: &#34;aws&#34;. Cannot change after create. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>level</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The kind of target: &#34;account&#34; or &#34;acctgroup&#34; (cost center). Cannot change after create. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>target_id</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The account ID, or the cost center ID (&#34;grp-...&#34;). Cannot change after create. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>start_month</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>First month of the budget, in YYYY-MM format. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>end_month</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Last month of the budget, in YYYY-MM format, inclusive. At most 120 months from `start_month`,
+both ends included. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>currency_code</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>ISO 4217 code of the budget&#39;s currency: &#34;USD&#34; or &#34;JPY&#34;. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>months</td>
+                  <td><a href="#blueapi.cost.v1.BudgetPeriodMonth">BudgetPeriodMonth</a></td>
+                  <td>repeated</td>
+                  <td><p>One entry for every month from `start_month` to `end_month`, each month exactly once.
+Returned in ascending order. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>create_time</td>
+                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
+                  <td></td>
+                  <td><p>When the budget was created. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>update_time</td>
+                  <td><a href="#google.protobuf.Timestamp">google.protobuf.Timestamp</a></td>
+                  <td></td>
+                  <td><p>When the budget was last changed. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>etag</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Changes whenever the budget changes. Send it back on update to fail with Aborted if the budget
+changed since it was read; omit it to skip that check. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.cost.v1.BudgetPeriodMonth">BudgetPeriodMonth</h3>
+        <p>The budget amount for one month.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>year_month</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>The month, in YYYY-MM format. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>amount</td>
+                  <td><a href="#google.type.Decimal">google.type.Decimal</a></td>
+                  <td></td>
+                  <td><p>The amount in the budget&#39;s currency: a plain non-negative decimal string, for example
+{&#34;value&#34;: &#34;1234.56&#34;}, with at most 29 integer digits and no more fraction digits than the
+currency allows (&#34;USD&#34; 2, &#34;JPY&#34; 0). Returned with exactly the currency&#39;s fraction digits. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
         <h3 id="blueapi.cost.v1.CalculateCostsRequest">CalculateCostsRequest</h3>
         <p>Request message for the Cost.CalculateCosts rpc.</p>
 
@@ -12315,6 +12482,38 @@ You can check out this [guide](https://alphauslabs.github.io/docs/guides/aws-cos
 
         
       
+        <h3 id="blueapi.cost.v1.CreateBudgetPeriodRequest">CreateBudgetPeriodRequest</h3>
+        <p>Request message for the Cost.CreateBudgetPeriod rpc.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>budget_period</td>
+                  <td><a href="#blueapi.cost.v1.BudgetPeriod">BudgetPeriod</a></td>
+                  <td></td>
+                  <td><p>Required. The budget to create. `id`, `create_time`, `update_time` and `etag` are ignored. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>request_id</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Optional. A UUID in its 36-character form (8-4-4-4-12) that makes the create safe to retry.
+Over REST, send it as the `requestId` query parameter. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
         <h3 id="blueapi.cost.v1.CreateCalculationsScheduleRequest">CreateCalculationsScheduleRequest</h3>
         <p>Request message for the Cost.CreateCalculationsSchedule rpc.</p>
 
@@ -12755,6 +12954,37 @@ For GCP, each entry is a project ID or an account group ID (`grp-` prefix), or s
                   <td><a href="#string">string</a></td>
                   <td></td>
                   <td><p>Required. budget alert id </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.cost.v1.DeleteBudgetPeriodRequest">DeleteBudgetPeriodRequest</h3>
+        <p>Request message for the Cost.DeleteBudgetPeriod rpc.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>id</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Required. The budget ID. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>etag</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Optional. The `etag` read with the budget. Over REST, send it as the `etag` query parameter. </p></td>
                 </tr>
               
             </tbody>
@@ -13267,6 +13497,30 @@ Future vendor-specific options follow the same pattern (e.g. gcp_options, azure_
                   <td><a href="#string">string</a></td>
                   <td></td>
                   <td><p>Required. budget alert id </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.cost.v1.GetBudgetPeriodRequest">GetBudgetPeriodRequest</h3>
+        <p>Request message for the Cost.GetBudgetPeriod rpc.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>id</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Required. The budget ID. </p></td>
                 </tr>
               
             </tbody>
@@ -14876,6 +15130,112 @@ billing groups other than USD. Empty when every listed billing group invoices in
                   <td>repeated</td>
                   <td><p>The billing groups the caller can see that have at least one invoice of the vendor in the
 requested range, or in the current month or the 24 months before it. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.cost.v1.ListBudgetPeriodsRequest">ListBudgetPeriodsRequest</h3>
+        <p>Request message for the Cost.ListBudgetPeriods rpc.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>vendor</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Required. Accepted value: &#34;aws&#34;. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>start_month</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Required. First month of the range, in YYYY-MM format. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>end_month</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Required. Last month of the range, in YYYY-MM format, not earlier than `start_month`. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>level</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Optional. Only budgets of this kind of target: &#34;account&#34; or &#34;acctgroup&#34;. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>target_ids</td>
+                  <td><a href="#string">string</a></td>
+                  <td>repeated</td>
+                  <td><p>Optional. Only budgets for these account or cost center IDs. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>page_size</td>
+                  <td><a href="#int32">int32</a></td>
+                  <td></td>
+                  <td><p>Optional. The maximum number of budgets to return. Default 50; values above 200 are treated
+as 200. Negative values return InvalidArgument. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>page_token</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Optional. `next_page_token` from the previous response, sent with the same filter. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
+        <h3 id="blueapi.cost.v1.ListBudgetPeriodsResponse">ListBudgetPeriodsResponse</h3>
+        <p>Response message for the Cost.ListBudgetPeriods rpc.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>budget_periods</td>
+                  <td><a href="#blueapi.cost.v1.BudgetPeriod">BudgetPeriod</a></td>
+                  <td>repeated</td>
+                  <td><p>The budgets of this page. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>next_page_token</td>
+                  <td><a href="#string">string</a></td>
+                  <td></td>
+                  <td><p>Token for the next page. Empty on the last page. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>scope</td>
+                  <td><a href="#blueapi.cost.v1.BudgetPeriodScope">BudgetPeriodScope</a></td>
+                  <td></td>
+                  <td><p>Whether the results cover every budget of the root user (BUDGET_PERIOD_SCOPE_ALL) or only
+the targets the caller&#39;s role allows (BUDGET_PERIOD_SCOPE_PERMITTED_TARGETS). </p></td>
                 </tr>
               
             </tbody>
@@ -17246,6 +17606,40 @@ note (a plain `string`, where there&#39;s no existing value to preserve). </p></
 
         
       
+        <h3 id="blueapi.cost.v1.UpdateBudgetPeriodRequest">UpdateBudgetPeriodRequest</h3>
+        <p>Request message for the Cost.UpdateBudgetPeriod rpc.</p>
+
+        
+          <table class="field-table">
+            <thead>
+              <tr><td>Field</td><td>Type</td><td>Label</td><td>Description</td></tr>
+            </thead>
+            <tbody>
+              
+                <tr>
+                  <td>budget_period</td>
+                  <td><a href="#blueapi.cost.v1.BudgetPeriod">BudgetPeriod</a></td>
+                  <td></td>
+                  <td><p>Required. The budget to update, identified by `id`, with the new values. Over REST, the body
+may hold only the fields to update: the `required` list of the BudgetPeriod schema applies to
+create. </p></td>
+                </tr>
+              
+                <tr>
+                  <td>update_mask</td>
+                  <td><a href="#google.protobuf.FieldMask">google.protobuf.FieldMask</a></td>
+                  <td></td>
+                  <td><p>Optional. The fields to update. When omitted, every field sent is updated. `id`, `etag`,
+`create_time` and `update_time` are ignored. </p></td>
+                </tr>
+              
+            </tbody>
+          </table>
+
+          
+
+        
+      
         <h3 id="blueapi.cost.v1.UpdateCostFiltersRequest">UpdateCostFiltersRequest</h3>
         <p>Request message for the UpdateCostFilters rpc.</p>
 
@@ -17407,6 +17801,35 @@ updates only this value and keeps the payer&#39;s name and CUR type. If the requ
         
       
 
+      
+        <h3 id="blueapi.cost.v1.BudgetPeriodScope">BudgetPeriodScope</h3>
+        <p>Which budgets a ListBudgetPeriods response covers.</p>
+        <table class="enum-table">
+          <thead>
+            <tr><td>Name</td><td>Number</td><td>Description</td></tr>
+          </thead>
+          <tbody>
+            
+              <tr>
+                <td>BUDGET_PERIOD_SCOPE_UNSPECIFIED</td>
+                <td>0</td>
+                <td><p>Not used in responses.</p></td>
+              </tr>
+            
+              <tr>
+                <td>BUDGET_PERIOD_SCOPE_ALL</td>
+                <td>1</td>
+                <td><p>Every budget of the caller&#39;s root user.</p></td>
+              </tr>
+            
+              <tr>
+                <td>BUDGET_PERIOD_SCOPE_PERMITTED_TARGETS</td>
+                <td>2</td>
+                <td><p>Only the budgets for the accounts and cost centers the caller&#39;s role allows.</p></td>
+              </tr>
+            
+          </tbody>
+        </table>
       
         <h3 id="blueapi.cost.v1.ExchangeRateScope">ExchangeRateScope</h3>
         <p>Which billing groups a ListBillingGroupExchangeRates response covers.</p>
@@ -18019,6 +18442,160 @@ Supported vendors: &#34;aws&#34;, &#34;gcp&#34;. Other vendors return Unimplemen
 The range is at most 12 months; `start_month` must be 2019-10 or later and `end_month` must not
 be later than the current month (UTC). Invalid ranges return InvalidArgument.
 Amounts are never returned.</p></td>
+              </tr>
+            
+              <tr>
+                <td>ListBudgetPeriods</td>
+                <td><a href="#blueapi.cost.v1.ListBudgetPeriodsRequest">ListBudgetPeriodsRequest</a></td>
+                <td><a href="#blueapi.cost.v1.ListBudgetPeriodsResponse">ListBudgetPeriodsResponse</a></td>
+                <td><p>Wave only. Lists the caller&#39;s budgets whose period shares at least one month with
+[start_month, end_month], ordered by `start_month`, then `id`.
+The budgets are those of the caller&#39;s Wave root user, limited by the caller&#39;s role scope
+(`ReadBudgets` / `ModifyBudgets` policies with key `account_id` or `group_id`); `scope` in the
+response says whether the results were limited.
+Supported vendors: &#34;aws&#34;. Other vendors return Unimplemented.
+
+Every error below carries one google.rpc.ErrorInfo with domain &#34;blue.alphaus.cloud&#34; and the
+listed reason. Rejections by the gateway (HTTP 403 for a role without the permission) or by
+the REST proxy before the service is called keep their existing bodies, without ErrorInfo.
+
+[ERRORS]
+- InvalidArgument:
+  - INVALID_MONTH: `start_month` or `end_month` is empty or not YYYY-MM.
+  - INVALID_PERIOD: `start_month` is after `end_month`.
+  - INVALID_PAGE_SIZE: `page_size` is negative.
+  - INVALID_PAGE_TOKEN: `page_token` is malformed or was issued for another filter.
+  - INVALID_ARGUMENT: any other malformed field.
+- PermissionDenied:
+  - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+  - PERMISSION_CHECK_FAILED: the caller&#39;s permissions could not be read.
+- Unimplemented:
+  - VENDOR_NOT_SUPPORTED: `vendor` is not supported.
+- Internal:
+  - INTERNAL: unexpected failure.</p></td>
+              </tr>
+            
+              <tr>
+                <td>GetBudgetPeriod</td>
+                <td><a href="#blueapi.cost.v1.GetBudgetPeriodRequest">GetBudgetPeriodRequest</a></td>
+                <td><a href="#blueapi.cost.v1.BudgetPeriod">BudgetPeriod</a></td>
+                <td><p>Wave only. Gets one of the caller&#39;s budgets.
+A budget of another root user, or outside the caller&#39;s role scope, returns NotFound, the same
+as a missing one.
+
+Errors carry ErrorInfo as described in ListBudgetPeriods.
+
+[ERRORS]
+- InvalidArgument:
+  - INVALID_ARGUMENT: `id` is empty or malformed.
+- PermissionDenied:
+  - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+  - PERMISSION_CHECK_FAILED: the caller&#39;s permissions could not be read.
+- NotFound:
+  - BUDGET_PERIOD_NOT_FOUND: no such budget for the caller.
+- Internal:
+  - INTERNAL: unexpected failure.</p></td>
+              </tr>
+            
+              <tr>
+                <td>CreateBudgetPeriod</td>
+                <td><a href="#blueapi.cost.v1.CreateBudgetPeriodRequest">CreateBudgetPeriodRequest</a></td>
+                <td><a href="#blueapi.cost.v1.BudgetPeriod">BudgetPeriod</a></td>
+                <td><p>Wave only. Creates a budget for an account (`level` &#34;account&#34;) or a cost center
+(`level` &#34;acctgroup&#34;) of the caller.
+Two budgets for the same `vendor`, `level` and `target_id` may not share a month.
+`request_id` makes the call safe to retry: a create whose `request_id` matches an existing
+budget created with it returns that budget instead of creating another. Over REST, send it as
+the `requestId` query parameter; a `requestId` key in the body is ignored.
+Supported vendors: &#34;aws&#34;. Other vendors return Unimplemented.
+
+Errors carry ErrorInfo as described in ListBudgetPeriods.
+
+[ERRORS]
+- InvalidArgument:
+  - INVALID_MONTH: a month is not YYYY-MM.
+  - INVALID_PERIOD: `start_month` is after `end_month`, the period is longer than 120 months,
+    or `months` does not hold every month of the period exactly once.
+  - INVALID_AMOUNT: an amount is not a plain non-negative decimal, has more than 29 integer
+    digits, or has more fraction digits than the currency allows.
+  - INVALID_CURRENCY: `currency_code` is not &#34;USD&#34; or &#34;JPY&#34;.
+  - INVALID_REQUEST_ID: `request_id` is not a UUID in its 36-character form.
+  - REQUEST_ID_REUSED: `request_id` was used for a budget with another `vendor`, `level` or
+    `target_id`.
+  - INVALID_ARGUMENT: any other malformed field.
+- PermissionDenied:
+  - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+  - BUDGET_TARGET_OUT_OF_SCOPE: the target is outside the caller&#39;s role scope.
+  - PERMISSION_CHECK_FAILED: the caller&#39;s permissions could not be read.
+- NotFound:
+  - TARGET_NOT_FOUND: the account or cost center does not belong to the caller.
+- AlreadyExists:
+  - BUDGET_PERIOD_OVERLAP: another budget for the same target shares a month.
+- Unimplemented:
+  - VENDOR_NOT_SUPPORTED: `vendor` is not supported.
+- Internal:
+  - INTERNAL: unexpected failure.</p></td>
+              </tr>
+            
+              <tr>
+                <td>UpdateBudgetPeriod</td>
+                <td><a href="#blueapi.cost.v1.UpdateBudgetPeriodRequest">UpdateBudgetPeriodRequest</a></td>
+                <td><a href="#blueapi.cost.v1.BudgetPeriod">BudgetPeriod</a></td>
+                <td><p>Wave only. Updates one of the caller&#39;s budgets.
+Applies the fields named in `update_mask` (proto or JSON names), or every field sent when it is
+omitted. A change of `start_month`, `end_month` or `currency_code` must also send `months`:
+amounts are never converted. `vendor`, `level` and `target_id` cannot change.
+When `budget_period.etag` is set and the budget has changed since, the call fails with Aborted.
+
+Errors carry ErrorInfo as described in ListBudgetPeriods.
+
+[ERRORS]
+- InvalidArgument:
+  - INVALID_MONTH: a month is not YYYY-MM.
+  - INVALID_PERIOD: the updated period is reversed or longer than 120 months, or `months` does
+    not hold every month of it exactly once.
+  - INVALID_AMOUNT: an amount is not a plain non-negative decimal, has more than 29 integer
+    digits, or has more fraction digits than the currency allows.
+  - INVALID_CURRENCY: `currency_code` is not &#34;USD&#34; or &#34;JPY&#34;, or it changes without `months`.
+  - IMMUTABLE_FIELD: the update changes `vendor`, `level` or `target_id`.
+  - INVALID_ARGUMENT: an unknown `update_mask` path or any other malformed field.
+- PermissionDenied:
+  - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+  - PERMISSION_CHECK_FAILED: the caller&#39;s permissions could not be read.
+- NotFound:
+  - BUDGET_PERIOD_NOT_FOUND: no such budget for the caller, or it is outside the caller&#39;s role
+    scope.
+- AlreadyExists:
+  - BUDGET_PERIOD_OVERLAP: another budget for the same target shares a month.
+- Aborted:
+  - BUDGET_PERIOD_CHANGED: `budget_period.etag` does not match the stored budget.
+- Internal:
+  - INTERNAL: unexpected failure.</p></td>
+              </tr>
+            
+              <tr>
+                <td>DeleteBudgetPeriod</td>
+                <td><a href="#blueapi.cost.v1.DeleteBudgetPeriodRequest">DeleteBudgetPeriodRequest</a></td>
+                <td><a href="#google.protobuf.Empty">.google.protobuf.Empty</a></td>
+                <td><p>Wave only. Deletes one of the caller&#39;s budgets.
+When `etag` is set and the budget has changed since, the call fails with Aborted. Over REST,
+send it as the `etag` query parameter.
+
+Errors carry ErrorInfo as described in ListBudgetPeriods.
+
+[ERRORS]
+- InvalidArgument:
+  - INVALID_ARGUMENT: `id` is empty or malformed.
+- PermissionDenied:
+  - WAVE_USER_REQUIRED: the caller is not a Wave user (for example, a Ripple token).
+  - PERMISSION_CHECK_FAILED: the caller&#39;s permissions could not be read.
+- NotFound:
+  - BUDGET_PERIOD_NOT_FOUND: no such budget for the caller, or it is outside the caller&#39;s role
+    scope.
+- Aborted:
+  - BUDGET_PERIOD_CHANGED: `etag` does not match the stored budget.
+- Internal:
+  - INTERNAL: unexpected failure.</p></td>
               </tr>
             
               <tr>
@@ -18756,6 +19333,56 @@ Amounts are never returned.</p></td>
                 <td>ListBillingGroupExchangeRates</td>
                 <td>GET</td>
                 <td>/v1/{vendor}/billinggroupexchangerates</td>
+                <td></td>
+              </tr>
+              
+            
+              
+              
+              <tr>
+                <td>ListBudgetPeriods</td>
+                <td>GET</td>
+                <td>/v1/budgetPeriods</td>
+                <td></td>
+              </tr>
+              
+            
+              
+              
+              <tr>
+                <td>GetBudgetPeriod</td>
+                <td>GET</td>
+                <td>/v1/budgetPeriods/{id}</td>
+                <td></td>
+              </tr>
+              
+            
+              
+              
+              <tr>
+                <td>CreateBudgetPeriod</td>
+                <td>POST</td>
+                <td>/v1/budgetPeriods</td>
+                <td>budget_period</td>
+              </tr>
+              
+            
+              
+              
+              <tr>
+                <td>UpdateBudgetPeriod</td>
+                <td>PATCH</td>
+                <td>/v1/budgetPeriods/{budget_period.id}</td>
+                <td>budget_period</td>
+              </tr>
+              
+            
+              
+              
+              <tr>
+                <td>DeleteBudgetPeriod</td>
+                <td>DELETE</td>
+                <td>/v1/budgetPeriods/{id}</td>
                 <td></td>
               </tr>
               
